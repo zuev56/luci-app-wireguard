@@ -1,0 +1,99 @@
+# luci-app-wireguard
+
+Кастомное приложение LuCI «WireGuard» — подменю **VPN → WireGuard** для OpenWrt,
+по образцу подменю OpenVPN.
+
+Возможности страницы:
+
+- список WireGuard-интерфейсов; создание, редактирование, удаление;
+- параметры интерфейса: имя, описание, включение/отключение, порт
+  прослушивания, приватный и публичный ключи, IP-адреса, MTU, зона firewall;
+- генерация ключей (через штатный rpcd-объект `luci.wireguard`);
+- пиры: публичный ключ, pre-shared key (опционально), AllowedIPs,
+  endpoint (хост:порт), PersistentKeepalive, включение/отключение.
+
+Данные хранятся в штатном UCI (`/etc/config/network`, протокол `wireguard`),
+поэтому netifd и `wireguard-tools` работают как обычно, штатный редактор
+интерфейсов (Network → Interfaces) и это приложение работают с одними
+и теми же данными и не конфликтуют. Штатная страница Status → WireGuard
+(пакет `luci-proto-wireguard`) сохраняется.
+
+## Требования
+
+- OpenWrt 25.12.6 (проверено на NanoPi R2S, rockchip/armv8);
+- пакеты: `luci-lua-runtime`, `luci-compat`, `luci-proto-wireguard`
+  (ставятся через `apk`, штатные репозитории OpenWrt 25.12).
+
+## Установка
+
+Скопируйте 5 файлов репозитория на роутер, соблюдая пути установки
+(каталоги `controller/` и `model/cbi/` — это каталоги репозитория;
+пути справа — пути на роутере):
+
+```sh
+scp -O controller/wireguard.lua                 root@<роутер>:/usr/lib/lua/luci/controller/wireguard.lua
+scp -O model/cbi/wireguard.lua                  root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard.lua
+scp -O model/cbi/wireguard-new.lua              root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-new.lua
+scp -O model/cbi/wireguard-edit.lua             root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-edit.lua
+scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
+                                                root@<роутер>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
+```
+
+Ключ `scp -O` нужен, чтобы новый OpenSSH использовал старый протокол SCP
+(совместимость со старыми сборками dropbear на роутере).
+
+На роутере уберите возврат каретки (файлы могли быть перенесены с Windows,
+где строки заканчиваются на `\r\n`) и обновите LuCI:
+
+```sh
+sed -i 's/\r$//' \
+  /usr/lib/lua/luci/controller/wireguard.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
+  /usr/share/rpcd/acl.d/luci-custom-wireguard.json
+rm -f /tmp/luci-indexcache.*.json
+/etc/init.d/rpcd restart
+```
+
+После этого в LuCI (VPN → WireGuard) появится подменю «WireGuard».
+После повторного входа в LuCI подменю гарантированно на месте.
+
+## Удаление (откат)
+
+Удалите те же 5 файлов, сбросьте кэш и перезапустите rpcd:
+
+```sh
+rm -f \
+  /usr/lib/lua/luci/controller/wireguard.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
+  /usr/share/rpcd/acl.d/luci-custom-wireguard.json
+rm -f /tmp/luci-indexcache.*.json
+/etc/init.d/rpcd restart
+```
+
+Конфигурация интерфейсов WireGuard при этом не затрагивается — она остаётся
+в штатном `/etc/config/network` и остаётся доступной через Network → Interfaces
+и Status → WireGuard.
+
+## Внимание: sysupgrade
+
+Эти файлы установлены вручную и **пропадут после sysupgrade** (обновления
+прошивки). Чтобы сохранить приложение, упакуйте файлы в архив и сохраните
+его вместе с настройками (например, через каталог `/lib/upgrade/keep.d/`
+и скрипт восстановления в `/etc/rc.local`) — этот способ не описан в
+репозитории и остаётся на усмотрение владельца роутера.
+
+## Скриншоты
+
+Скриншоты интерфейса (меню VPN, список интерфейсов, формы создания и правки)
+будут добавлены позже отдельным коммитом в каталог `screenshots/`.
+
+## Замечания
+
+- Приватные ключи хранятся в конфиге роутера как в штатном LuCI
+  (доступ только у root); в интерфейсе поле приватного ключа — password.
+- Приложение не изменяет существующие пакеты и конфиги; откат — удаление
+  добавленных файлов (см. выше).

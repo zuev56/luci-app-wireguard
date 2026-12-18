@@ -1,0 +1,11 @@
+{
+	"luci-custom-wireguard": {
+		"description": "Grant access to custom WireGuard menu",
+		"read": {
+			"uci": [ "network", "firewall" ]
+		},
+		"write": {
+			"uci": [ "network", "firewall" ]
+		}
+	}
+}

@@ -1,0 +1,59 @@
+<%
+-- Шаблон секции пиров WireGuard (задача 010, шаг 3).
+-- Копия cbi/tsection.htm с точечными правками вёрстки:
+--   п.3 — заголовок пира и кнопка Delete на одной линии (flex);
+--   п.2 — блок создания пира подписан («Новый пир»), выровнен в правой
+--         колонке (штатная раскладка .cbi-value) и отделён линией.
+-- Имена полей и submit'ов сохранены как в оригинале (cbi.rts.*,
+-- cbi.cts.*.), иначе обработка Add/Delete из шага 2 сломается.
+-- Класс cbi-section-remove у головы пира обязателен: hover-обработчик
+-- cbi.js (.cbi-section-remove > input[name^="cbi.rts"]) затемняет ноду
+-- пира #cbi-<config>-<section> при наведении на Delete.
+%>
+<div class="cbi-section" id="cbi-<%=self.config%>-<%=self.sectiontype%>">
+	<% if self.title and #self.title > 0 then -%>
+		<h3><%=self.title%></h3>
+	<%- end %>
+	<% if self.error_msg and #self.error_msg > 0 then -%>
+		<div class="cbi-section-error">
+			<%=self.error_msg%>
+		</div>
+	<%- end %>
+	<% if self.description and #self.description > 0 then -%>
+		<div class="cbi-section-descr"><%=self.description%></div>
+	<%- end %>
+	<% local isempty = true for i, k in ipairs(self:cfgsections()) do -%>
+		<%- section = k; isempty = false -%>
+
+		<div class="cbi-section-remove wg-peer-head">
+			<% if not self.anonymous then -%>
+				<h3><%=section:upper()%></h3>
+			<%- end %>
+			<% if self.addremove then -%>
+				<input type="submit" name="cbi.rts.<%=self.config%>.<%=k%>" onclick="this.form.cbi_state='del-section'; return true" value="<%:Delete%>" class="btn cbi-button" />
+			<%- end %>
+		</div>
+
+		<div class="cbi-section-node<% if self.tabs then %> cbi-section-node-tabbed<% end %>" id="cbi-<%=self.config%>-<%=section%>">
+			<%+cbi/ucisection%>
+		</div>
+	<%- end %>
+
+	<% if isempty then -%>
+		<em><%:This section contains no values yet%><br /><br /></em>
+	<%- end %>
+
+	<% if self.addremove then -%>
+		<% if self.template_addremove then include(self.template_addremove) else -%>
+		<div class="wg-create-sep">
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="cbi.cts.<%=self.config%>.<%=self.sectiontype%>."><%:Новый пир%></label>
+				<div class="cbi-value-field wg-create-field">
+					<input type="text" class="cbi-section-create-name" id="cbi.cts.<%=self.config%>.<%=self.sectiontype%>." name="cbi.cts.<%=self.config%>.<%=self.sectiontype%>." data-type="uciname" data-optional="true" onkeyup="cbi_validate_named_section_add(this)"/>
+					<input class="btn cbi-button cbi-button-add" type="submit" onclick="this.form.cbi_state='add-section'; return true" value="<%:Добавить пира%>" title="<%:Добавить пира%>" disabled=""/>
+				</div>
+			</div>
+		</div>
+		<%- end %>
+	<%- end %>
+</div>

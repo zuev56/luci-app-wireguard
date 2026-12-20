@@ -26,15 +26,19 @@
 
 ## Установка
 
-Скопируйте 5 файлов репозитория на роутер, соблюдая пути установки
+Скопируйте 6 файлов репозитория на роутер, соблюдая пути установки
 (каталоги `controller/` и `model/cbi/` — это каталоги репозитория;
 пути справа — пути на роутере):
 
 ```sh
+# каталог для шаблона страницы правки пира на роутере может отсутствовать
+ssh root@<роутер> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit'
 scp -O controller/wireguard.lua                 root@<роутер>:/usr/lib/lua/luci/controller/wireguard.lua
 scp -O model/cbi/wireguard.lua                  root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard.lua
 scp -O model/cbi/wireguard-new.lua              root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-new.lua
 scp -O model/cbi/wireguard-edit.lua             root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-edit.lua
+scp -O root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
+                                                root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
 scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
                                                 root@<роутер>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
 ```
@@ -51,6 +55,7 @@ sed -i 's/\r$//' \
   /usr/lib/lua/luci/model/cbi/wireguard.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
+  /usr/lib/lua/luci/view/wireguard-edit/tsection.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
@@ -69,7 +74,9 @@ rm -f \
   /usr/lib/lua/luci/model/cbi/wireguard.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
+  /usr/lib/lua/luci/view/wireguard-edit/tsection.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json
+rmdir /usr/lib/lua/luci/view/wireguard-edit 2>/dev/null
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
 ```

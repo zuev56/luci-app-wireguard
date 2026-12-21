@@ -1,5 +1,7 @@
 # luci-app-wireguard
 
+**Этот текст также доступен на: [English](README.en.md)**
+
 Кастомное приложение LuCI «WireGuard» — подменю **VPN → WireGuard** для OpenWrt,
 по образцу подменю OpenVPN.
 
@@ -69,7 +71,7 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Удаление (откат)
 
-Удалите те же 6 файлов, сбросьте кэш и перезапустите rpcd:
+Удалите те же 7 файлов, сбросьте кэш и перезапустите rpcd:
 
 ```sh
 rm -f \
@@ -120,8 +122,15 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Скриншоты
 
-Скриншоты интерфейса (меню VPN, список интерфейсов, формы создания и правки)
-будут добавлены позже отдельным коммитом в каталог `screenshots/`.
+Кадры обрезаны до интерфейса; в кадре правки показан временный тестовый
+интерфейс с тестовыми данными (реальные ключи и адреса не используются).
+
+| Русский | English |
+|---|---|
+| ![Меню VPN: подменю «WireGuard» без суффикса](screenshots/ru-01-menu-vpn.png) | ![VPN menu: «WireGuard» submenu without suffix](screenshots/en-01-menu-vpn.png) |
+| ![Список WireGuard-интерфейсов](screenshots/ru-02-interface-list.png) | ![WireGuard interface list](screenshots/en-02-interface-list.png) |
+| ![Форма создания интерфейса](screenshots/ru-03-create-form.png) | ![Create interface form](screenshots/en-03-create-form.png) |
+| ![Форма правки интерфейса с секцией «Пиры»](screenshots/ru-04-edit-form-peers.png) | ![Edit interface form with Peers section](screenshots/en-04-edit-form-peers.png) |
 
 ## Замечания
 

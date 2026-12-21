@@ -53,6 +53,8 @@ end
 --     остаются вплотную к полям;
 --   * подсказки текстовых/парольных полей: margin-top 4px — небольшой
 --     зазор, чтобы подсказка не прилипала к полю ввода;
+--   * подсказка интерфейсного «Публичный ключ» (DummyValue — значение
+--     рисуется как простой текст, видимого поля нет): тот же зазор 4px;
 --   * .wg-peer-head — голова пира: имя и кнопка Delete на одной линии (п.3);
 --   * .wg-create-sep / .wg-create-field — отделительная линия и выравнивание
 --     блока создания пира в правой колонке (п.2).
@@ -62,6 +64,7 @@ m.description = [[
 #cbi-network .cbi-value-description{margin-top:0}
 #cbi-network .cbi-value-field:has(input[type="text"]) .cbi-value-description,
 #cbi-network .cbi-value-field:has(input[type="password"]) .cbi-value-description{margin-top:4px}
+#cbi-network .cbi-value[id$="-public_key"] .cbi-value-description{margin-top:4px}
 #cbi-network .wg-peer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
 #cbi-network .wg-create-field{display:flex;align-items:center;gap:10px}

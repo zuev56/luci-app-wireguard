@@ -57,7 +57,9 @@ end
 --     рисуется как простой текст, видимого поля нет): тот же зазор 4px;
 --   * .wg-peer-head — голова пира: имя и кнопка Delete на одной линии (п.3);
 --   * .wg-create-sep / .wg-create-field — отделительная линия и выравнивание
---     блока создания пира в правой колонке (п.2).
+--     блока создания пира в правой колонке (п.2); поле ввода «New peer»
+--     не растягивается (flex:0 0 auto), а сохраняет ширину темы 210px — как
+--     остальные текстовые контролы (правило input{width:210px} в cascade.css);
 m.description = [[
 <style>
 #cbi-network .cbi-value-field > br{display:none}
@@ -68,7 +70,7 @@ m.description = [[
 #cbi-network .wg-peer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
 #cbi-network .wg-create-field{display:flex;align-items:center;gap:10px}
-#cbi-network .wg-create-field input[type="text"]{flex:1 1 auto;min-width:120px}
+#cbi-network .wg-create-field input[type="text"]{flex:0 0 auto}
 #cbi-network .cbi-value.nowrap{white-space:normal}
 </style>
 ]]

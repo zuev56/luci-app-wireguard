@@ -1,14 +1,18 @@
 <%
 -- Шаблон секции пиров WireGuard (задача 010, шаг 3).
 -- Копия cbi/tsection.htm с точечными правками вёрстки:
---   п.3 — заголовок пира и кнопка Delete на одной линии (flex);
+--   п.3 — кнопка Delete вынесена в отдельный блок внизу блока пира
+--         (после его полей), выровнена вправо; имя пира — на своей
+--         строке (поздняя правка по просьбе пользователя, заменила
+--         вариант «имя и кнопка на одной линии»);
 --   п.2 — блок создания пира подписан («Новый пир»), выровнен в правой
 --         колонке (штатная раскладка .cbi-value) и отделён линией.
 -- Имена полей и submit'ов сохранены как в оригинале (cbi.rts.*,
 -- cbi.cts.*.), иначе обработка Add/Delete из шага 2 сломается.
--- Класс cbi-section-remove у головы пира обязателен: hover-обработчик
+-- Класс cbi-section-remove у блока Delete обязателен: hover-обработчик
 -- cbi.js (.cbi-section-remove > input[name^="cbi.rts"]) затемняет ноду
--- пира #cbi-<config>-<section> при наведении на Delete.
+-- пира #cbi-<config>-<section> при наведении на Delete; кнопка должна
+-- быть НЕПОСРЕДСТВЕННЫМ потомком этого блока.
 %>
 <div class="cbi-section" id="cbi-<%=self.config%>-<%=self.sectiontype%>">
 	<% if self.title and #self.title > 0 then -%>
@@ -25,18 +29,19 @@
 	<% local isempty = true for i, k in ipairs(self:cfgsections()) do -%>
 		<%- section = k; isempty = false -%>
 
-		<div class="cbi-section-remove wg-peer-head">
-			<% if not self.anonymous then -%>
-				<h3><%=section:upper()%></h3>
-			<%- end %>
-			<% if self.addremove then -%>
-				<input type="submit" name="cbi.rts.<%=self.config%>.<%=k%>" onclick="this.form.cbi_state='del-section'; return true" value="<%:Delete%>" class="btn cbi-button" />
-			<%- end %>
-		</div>
+		<% if not self.anonymous then -%>
+			<h3><%=section:upper()%></h3>
+		<%- end %>
 
 		<div class="cbi-section-node<% if self.tabs then %> cbi-section-node-tabbed<% end %>" id="cbi-<%=self.config%>-<%=section%>">
 			<%+cbi/ucisection%>
 		</div>
+
+		<% if self.addremove then -%>
+			<div class="cbi-section-remove wg-peer-del">
+				<input type="submit" name="cbi.rts.<%=self.config%>.<%=k%>" onclick="this.form.cbi_state='del-section'; return true" value="<%:Delete%>" class="btn cbi-button" />
+			</div>
+		<%- end %>
 	<%- end %>
 
 	<% if isempty then -%>

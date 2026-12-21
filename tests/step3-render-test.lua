@@ -145,13 +145,21 @@ local function count(sub)
 	end
 end
 
--- ===== П.3: голова пира — имя и Delete на одной линии =====
--- (считаем разметку, а не CSS: в <style> те же имена классов встречаются)
-check("контейнер wg-peer-head — по одному на пира (3)",
-	count('wg-peer-head">') == 3, count('wg-peer-head">'))
+-- ===== П.3: кнопка Delete — отдельный блок внизу блока пира =====
+-- (считаем разметку, а не CSS: в <style> то же имя класса встречается)
+check("блок wg-peer-del — по одному на пира (3)",
+	count('wg-peer-del">') == 3, count('wg-peer-del">'))
 check("класс cbi-section-remove сохранён (hover-обработчик cbi.js)",
-	count('class="cbi-section-remove wg-peer-head"') == 3,
-	count('class="cbi-section-remove wg-peer-head"'))
+	count('class="cbi-section-remove wg-peer-del"') == 3,
+	count('class="cbi-section-remove wg-peer-del"'))
+local n_del_after_node = 0
+for _ in html:gmatch('</div>%s*<div class="cbi%-section%-remove wg%-peer%-del"') do
+	n_del_after_node = n_del_after_node + 1
+end
+check("блок Delete идёт сразу за нодой пира (внизу блока пира)",
+	n_del_after_node == 3, n_del_after_node)
+check("старый класс wg-peer-head больше не используется",
+	count('wg-peer-head') == 0, count('wg-peer-head'))
 check("кнопки Delete cbi.rts.network.* — 3",
 	count('name="cbi.rts.network.') == 3, count('name="cbi.rts.network.'))
 check("submit del-section — 3",
@@ -169,9 +177,18 @@ end
 check("id нод пира cbi-network-<пир> сохранены", ids_ok)
 
 -- ===== П.8: заголовки пиров отсортированы по имени =====
+-- Имя пира — <h3> непосредственно перед его нодой; нода — предыдущий сосед
+-- блока Delete, т.е. имя пира = последний <h3> перед каждым wg-peer-del
+-- (заголовок секции «Пиры» и h3 интерфейса не попадают в выборку).
 local heads = {}
-for h in html:gmatch('wg%-peer%-head">%s*<h3>([^<]*)</h3>') do
-	heads[#heads + 1] = h
+local pos = 1
+while true do
+	local s = html:find('wg-peer-del">', pos, true)
+	if not s then break end
+	local last = nil
+	for h in html:sub(1, s):gmatch('<h3>([^<]*)</h3>') do last = h end
+	heads[#heads + 1] = last or ''
+	pos = s + 1
 end
 local order_ok = #heads == #raw_names
 if order_ok then
@@ -185,13 +202,20 @@ check("заголовки пиров = cfgsections() в порядке сорт�
 -- ===== П.2: блок создания пира =====
 check("разделитель wg-create-sep — 1 (разметка, без CSS)",
 	count('<div class="wg-create-sep">') == 1, count('<div class="wg-create-sep">'))
-check("подпись «Новый пир» — 1", count("Новый пир") == 1, count("Новый пир"))
+-- Язык рендера зависит от локализации тестовой среды: допускается msgid
+-- («New peer») или русский перевод («Новый пир» из wireguard.ru.po).
+local new_peer_label = count("New peer") + count("Новый пир")
+check("подпись блока создания («New peer»/«Новый пир») — 1",
+	new_peer_label == 1, new_peer_label)
 check("блок создания: разделитель → .cbi-value → label.cbi-value-title",
 	html:find('<div class="wg%-create%-sep">%s*<div class="cbi%-value">%s*<label class="cbi%-value%-title"') ~= nil)
 check("поле имени: id и name = cbi.cts.network.wireguard_wg0. (плюс for= у label) — 3",
 	count("cbi.cts.network.wireguard_wg0.") == 3, count("cbi.cts.network.wireguard_wg0."))
-check("кнопка Add «Добавить пира» (value + title) — 2",
-	count("Добавить пира") == 2, count("Добавить пира"))
+-- То же для кнопки Add: msgid «Add peer» или перевод «Добавить узел (peer)»
+-- (wireguard.ru.po); в разметке встречается дважды — value и title.
+local add_btn_label = count("Add peer") + count("Добавить узел (peer)")
+check("кнопка Add («Add peer»/«Добавить узел (peer)»): value + title — 2",
+	add_btn_label == 2, add_btn_label)
 check("submit add-section — 1", count("cbi_state='add-section'") == 1, count("cbi_state='add-section'"))
 check("кнопка Add исходно disabled", count('disabled=""') == 1, count('disabled=""'))
 check("JS-валидация имени cbi_validate_named_section_add — 1",
@@ -209,8 +233,8 @@ check("CSS: скрыт <br /> перед подсказкой",
 	html:find("#cbi-network .cbi-value-field > br{display:none}", 1, true) ~= nil)
 check("CSS: обнулён верхний отступ подсказки",
 	html:find("#cbi-network .cbi-value-description{margin-top:0}", 1, true) ~= nil)
-check("CSS: wg-peer-head — flex",
-	html:find("#cbi-network .wg-peer-head{display:flex", 1, true) ~= nil)
+check("CSS: wg-peer-del — правое выравнивание и отступ",
+	html:find("#cbi-network .wg-peer-del{text-align:right;margin-top:8px}", 1, true) ~= nil)
 check("CSS: wg-create-sep — border-top",
 	html:find("#cbi-network .wg-create-sep{border-top", 1, true) ~= nil)
 check("CSS: wg-create-field — flex",

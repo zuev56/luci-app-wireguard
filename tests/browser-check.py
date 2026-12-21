@@ -46,7 +46,7 @@ def is_noise(text):
 
 
 JS_NODE_OPACITY = """() => {
-    const i = document.querySelector('.wg-peer-head input[name^="cbi.rts"]');
+    const i = document.querySelector('.wg-peer-del input[name^="cbi.rts"]');
     if (!i) return null;
     const bits = i.name.split(/\\./);
     const node = document.getElementById('cbi-' + bits[2] + '-' + bits[3]);
@@ -55,7 +55,10 @@ JS_NODE_OPACITY = """() => {
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
-    ctx = browser.new_context(ignore_https_errors=True, viewport={'width': 1366, 'height': 900})
+    # locale='ru-RU': язык страницы LuCI зависит от локали браузера, а проверки
+    # ниже ожидают русские строки (headless Chromium по умолчанию — en-US).
+    ctx = browser.new_context(ignore_https_errors=True, locale='ru-RU',
+                              viewport={'width': 1366, 'height': 900})
     page = ctx.new_page()
     page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' and not is_noise(m.text) else None)
     page.on('pageerror', lambda e: console_errors.append(str(e)))
@@ -78,30 +81,41 @@ with sync_playwright() as p:
     status = resp.status if resp else None
     check('Страница правки отдаётся (HTTP 200)', status == 200, f'status={status}')
 
-    peers = page.locator('.wg-peer-head')
+    peers = page.locator('.wg-peer-del')
     n = peers.count()
-    check('Головы пиров отрисованы (.wg-peer-head)', n >= 1, f'количество: {n}')
+    check('Блоки Delete пиров отрисованы (.wg-peer-del)', n >= 1, f'количество: {n}')
 
-    # п.8 — сортировка списка пиров (сами имена не печатаем)
-    titles = page.eval_on_selector_all('.wg-peer-head h3', 'els => els.map(e => e.textContent.trim())')
+    # п.8 — сортировка списка пиров (сами имена не печатаем).
+    # Имя пира — <h3> перед нодой пира; нода — предыдущий сосед блока Delete.
+    titles = page.evaluate("""() => [...document.querySelectorAll('.wg-peer-del')].map(d => {
+        const node = d.previousElementSibling;
+        const h = node && node.previousElementSibling;
+        return h ? h.textContent.trim() : '';
+    })""")
     check('П.8: список пиров отсортирован по имени', titles == sorted(titles),
           f'заголовков: {len(titles)}')
 
-    # п.3 — имя пира и кнопка Delete на одной линии, Delete справа
+    # п.3 (поздняя правка) — кнопка Delete внизу блока пира (под его полями),
+    # выровнена вправо
     ok3 = True
+    detail3 = ''
     for i in range(n):
-        head = peers.nth(i)
-        hb = head.locator('h3').bounding_box()
-        db = head.locator('input[type="submit"]').bounding_box()
-        if not hb or not db:
+        info = peers.nth(i).evaluate("""el => {
+            const d = el.getBoundingClientRect();
+            const node = el.previousElementSibling;
+            const nb = node ? node.getBoundingClientRect() : null;
+            const btn = el.querySelector('input[type="submit"]').getBoundingClientRect();
+            return { dRight: d.right, btnRight: btn.right, btnTop: btn.top,
+                     nodeBottom: nb ? nb.bottom : null };
+        }""")
+        below = info['nodeBottom'] is not None and info['btnTop'] >= info['nodeBottom'] - 1
+        right = abs(info['dRight'] - info['btnRight']) <= 5
+        if not (below and right):
             ok3 = False
+            detail3 = f'блок {i}: под полями={below}, справа={right}'
             break
-        same_line = hb['y'] < db['y'] + db['height'] and db['y'] < hb['y'] + hb['height']
-        if not (same_line and db['x'] > hb['x']):
-            ok3 = False
-            break
-    check('П.3: имя пира и кнопка Delete на одной линии (Delete справа)', ok3,
-          f'проверено голов: {n}')
+    check('П.3: кнопка Delete внизу блока пира, по правому краю', ok3,
+          f'проверено блоков: {n}' + ((' | ' + detail3) if detail3 else ''))
 
     # hover-затемление ноды пира (обработчик cbi.js)
     first_del = peers.nth(0).locator('input[type="submit"]')
@@ -131,8 +145,9 @@ with sync_playwright() as p:
 
     # кнопка Add: подпись, блокировка до ввода имени, активация (JS, без отправки)
     add_btn = page.locator('.wg-create-sep input.cbi-button-add')
-    check('Кнопка Add подписана «Добавить пира»',
-          add_btn.count() == 1 and add_btn.get_attribute('value') == 'Добавить пира')
+    # перевод «Add peer» в wireguard.ru.po: «Добавить узел (peer)»
+    check('Кнопка Add подписана «Добавить узел (peer)»',
+          add_btn.count() == 1 and add_btn.get_attribute('value') == 'Добавить узел (peer)')
     check('Кнопка Add заблокирована до ввода имени', add_btn.is_disabled())
     name_in = page.locator('.wg-create-sep input.cbi-section-create-name')
     name_in.fill('probe_check')  # только клиентский ввод, форма НЕ отправляется
@@ -161,28 +176,37 @@ with sync_playwright() as p:
     check('П.5/П.6: заголовки «Включить интерфейс» (1) и «Включить пира» (по числу пиров)',
           t_if == 1 and t_pe == n, f'интерфейс: {t_if}, пиры: {t_pe}/{n}')
 
-    # п.7 — подсказки вплотную к полям (CSS-правила страницы)
-    desc_count = page.locator('.cbi-value-description').count()
-    mt = page.evaluate("() => [...document.querySelectorAll('.cbi-value-description')].map(e => getComputedStyle(e).marginTop)")
-    check('П.7: подсказки есть и их верхний отступ обнулён',
-          desc_count > 0 and all(m == '0px' for m in mt),
-          f'подсказок: {desc_count}')
+    # п.7 — отступы подсказок по правилам CSS страницы: базово margin-top:0;
+    # 4px — после текстовых/парольных полей и у публичных ключей (DummyValue),
+    # чтобы подсказка не прилипала к полю (правки задач 009/010).
+    desc_info = page.evaluate("""() => [...document.querySelectorAll('.cbi-value-description')].map(e => {
+        const field = e.closest('.cbi-value-field');
+        const val = e.closest('.cbi-value');
+        const afterInput = !!(field && field.querySelector('input[type="text"],input[type="password"]'));
+        const isPubKey = !!(val && (val.id || '').endsWith('-public_key'));
+        return { mt: getComputedStyle(e).marginTop,
+                 want: (afterInput || isPubKey) ? '4px' : '0px' };
+    })""")
+    bad = [d for d in desc_info if d['mt'] != d['want']]
+    check('П.7: отступы подсказок соответствуют CSS (0px; 4px после текстовых полей и у публичных ключей)',
+          len(desc_info) > 0 and not bad,
+          f'подсказок: {len(desc_info)}, отклонений: {len(bad)}')
     style_ok = page.evaluate("() => [...document.querySelectorAll('style')].some(s => s.textContent.includes('#cbi-network'))")
     check('П.7: CSS-блок страницы со scope #cbi-network присутствует', style_ok)
 
     # п.1 (рендер) — masked-поле приватного ключа: у интерфейса и у каждого пира
     peer_pwd = page.evaluate("""() => {
-        const heads = [...document.querySelectorAll('.wg-peer-head')];
-        return heads.map(h => {
-            const node = h.nextElementSibling;
+        const dels = [...document.querySelectorAll('.wg-peer-del')];
+        return dels.map(d => {
+            const node = d.previousElementSibling;
             return node ? !!node.querySelector('input[type="password"]') : false;
         });
     }""")
     check('П.1: у каждого пира есть masked-поле приватного ключа',
           len(peer_pwd) == n and all(peer_pwd), f'пиров с полем: {sum(peer_pwd)}/{n}')
     if_priv = page.evaluate("""() => {
-        const heads = [...document.querySelectorAll('.wg-peer-head')];
-        const peerNodes = new Set(heads.map(h => h.nextElementSibling).filter(Boolean));
+        const dels = [...document.querySelectorAll('.wg-peer-del')];
+        const peerNodes = new Set(dels.map(d => d.previousElementSibling).filter(Boolean));
         return [...document.querySelectorAll('input[type="password"]')]
             .filter(e => !peerNodes.has(e.closest('.cbi-section-node')))
             .some(e => e.value.length > 0);
@@ -192,7 +216,7 @@ with sync_playwright() as p:
     # мобильный viewport (отдельный контекст с той же сессией)
     state = ctx.storage_state()
     mctx = browser.new_context(ignore_https_errors=True, storage_state=state,
-                               viewport={'width': 390, 'height': 844})
+                               locale='ru-RU', viewport={'width': 390, 'height': 844})
     mp = mctx.new_page()
     mp.goto(EDIT, wait_until='networkidle')
     overflow = mp.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
@@ -203,7 +227,7 @@ with sync_playwright() as p:
 
     # скриншоты для просмотра пользователем (содержат реальные имена пиров)
     page.screenshot(path=str(SHOT / 'desktop-full.png'), full_page=True)
-    peers.nth(0).screenshot(path=str(SHOT / 'peer-head.png'))
+    peers.nth(0).screenshot(path=str(SHOT / 'peer-delete.png'))
     page.locator('.wg-create-sep').screenshot(path=str(SHOT / 'create-block.png'))
 
     check('Ошибок консоли нет', len(console_errors) == 0, f'ошибок: {len(console_errors)}')

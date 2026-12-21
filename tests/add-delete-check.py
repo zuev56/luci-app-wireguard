@@ -43,8 +43,8 @@ with sync_playwright() as p:
     page.wait_for_load_state('networkidle')
 
     page.goto(EDIT, wait_until='networkidle')
-    n0 = page.locator('.wg-peer-head').count()
-    check('До: пиров на странице', n0 == 3, f'голов: {n0}')
+    n0 = page.locator('.wg-peer-del').count()
+    check('До: пиров на странице', n0 == 3, f'блоков Delete: {n0}')
 
     # ADD: ввод имени + клик «Добавить пира» (отправка формы)
     name_in = page.locator('.wg-create-sep input.cbi-section-create-name')
@@ -56,18 +56,28 @@ with sync_playwright() as p:
     page.wait_for_load_state('networkidle')
     page.wait_for_timeout(500)
 
-    heads = page.evaluate("() => [...document.querySelectorAll('.wg-peer-head h3')].map(e => e.textContent.trim())")
+    # имена пиров: <h3> перед нодой пира; нода — предыдущий сосед блока Delete
+    names_js = """() => [...document.querySelectorAll('.wg-peer-del')].map(d => {
+        const node = d.previousElementSibling;
+        const h = node && node.previousElementSibling;
+        return h ? h.textContent.trim() : '';
+    })"""
+    heads = page.evaluate(names_js)
     probe_upper = PROBE.upper()
     check('Add: пира стало 4', len(heads) == 4, f'голов: {len(heads)}')
     check('Add: новый пир виден в списке', probe_upper in [h.upper() for h in heads])
 
-    # DELETE: кнопка Delete у нового пира
+    # DELETE: кнопка Delete у нового пира (блок wg-peer-del под его полями)
     removed = page.evaluate("""(probe) => {
         const probeUp = probe.toUpperCase();
-        const heads = [...document.querySelectorAll('.wg-peer-head')];
-        const h = heads.find(x => x.querySelector('h3').textContent.trim().toUpperCase() === probeUp);
-        if (!h) return 'no-head';
-        const del = h.querySelector('.cbi-section-remove input[type="submit"]');
+        const dels = [...document.querySelectorAll('.wg-peer-del')];
+        const d = dels.find(x => {
+            const node = x.previousElementSibling;
+            const h = node && node.previousElementSibling;
+            return h && h.textContent.trim().toUpperCase() === probeUp;
+        });
+        if (!d) return 'no-head';
+        const del = d.querySelector('input[type="submit"]');
         if (!del) return 'no-button';
         del.click();
         return 'clicked';
@@ -76,7 +86,7 @@ with sync_playwright() as p:
     page.wait_for_load_state('networkidle')
     page.wait_for_timeout(500)
 
-    heads2 = page.evaluate("() => [...document.querySelectorAll('.wg-peer-head h3')].map(e => e.textContent.trim())")
+    heads2 = page.evaluate(names_js)
     check('Delete: пиров снова 3', len(heads2) == 3, f'голов: {len(heads2)}')
     check('Delete: временного пира больше нет',
           probe_upper not in [h.upper() for h in heads2])

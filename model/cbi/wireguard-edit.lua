@@ -55,11 +55,15 @@ end
 --     зазор, чтобы подсказка не прилипала к полю ввода;
 --   * подсказка интерфейсного «Публичный ключ» (DummyValue — значение
 --     рисуется как простой текст, видимого поля нет): тот же зазор 4px;
---   * .wg-peer-head — голова пира: имя и кнопка Delete на одной линии (п.3);
+--   * .wg-peer-del — блок кнопки Delete внизу блока пира (после его полей),
+--     по правому краю (п.3);
 --   * .wg-create-sep / .wg-create-field — отделительная линия и выравнивание
 --     блока создания пира в правой колонке (п.2); поле ввода «New peer»
 --     не растягивается (flex:0 0 auto), а сохраняет ширину темы 210px — как
 --     остальные текстовые контролы (правило input{width:210px} в cascade.css);
+--     flex-wrap:wrap — на узких экранах (mobile.css задаёт полю width:100%)
+--     кнопка Add переносится на следующую строку, без горизонтального
+--     переполнения страницы;
 m.description = [[
 <style>
 #cbi-network .cbi-value-field > br{display:none}
@@ -67,9 +71,9 @@ m.description = [[
 #cbi-network .cbi-value-field:has(input[type="text"]) .cbi-value-description,
 #cbi-network .cbi-value-field:has(input[type="password"]) .cbi-value-description{margin-top:4px}
 #cbi-network .cbi-value[id$="-public_key"] .cbi-value-description{margin-top:4px}
-#cbi-network .wg-peer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#cbi-network .wg-peer-del{text-align:right;margin-top:8px}
 #cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
-#cbi-network .wg-create-field{display:flex;align-items:center;gap:10px}
+#cbi-network .wg-create-field{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #cbi-network .wg-create-field input[type="text"]{flex:0 0 auto}
 #cbi-network .cbi-value.nowrap{white-space:normal}
 </style>
@@ -184,8 +188,8 @@ local s_peers = m:section(TypedSection, peer_type,
 	translate("Peers"),
 	translate("Peer keys and allowed IP addresses. For each peer specify its public key and the IP addresses it will be able to reach through the tunnel."))
 s_peers.addremove = true
--- Шаблон секции пиров (задача 010, шаг 3): вёрстка головы пира и блока
--- создания — в work/root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
+-- Шаблон секции пиров (задача 010, шаг 3): вёрстка блока Delete внизу пира
+-- и блока создания — в work/root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
 -- (копия cbi/tsection.htm с правками пп.2/3; имена полей Add/Delete
 -- сохранены — их использует обёртка m.parse ниже).
 s_peers.template = "wireguard-edit/tsection"

@@ -47,10 +47,10 @@
 		<% if self.template_addremove then include(self.template_addremove) else -%>
 		<div class="wg-create-sep">
 			<div class="cbi-value">
-				<label class="cbi-value-title" for="cbi.cts.<%=self.config%>.<%=self.sectiontype%>."><%:Новый пир%></label>
+				<label class="cbi-value-title" for="cbi.cts.<%=self.config%>.<%=self.sectiontype%>."><%:New peer%></label>
 				<div class="cbi-value-field wg-create-field">
 					<input type="text" class="cbi-section-create-name" id="cbi.cts.<%=self.config%>.<%=self.sectiontype%>." name="cbi.cts.<%=self.config%>.<%=self.sectiontype%>." data-type="uciname" data-optional="true" onkeyup="cbi_validate_named_section_add(this)"/>
-					<input class="btn cbi-button cbi-button-add" type="submit" onclick="this.form.cbi_state='add-section'; return true" value="<%:Добавить пира%>" title="<%:Добавить пира%>" disabled=""/>
+					<input class="btn cbi-button cbi-button-add" type="submit" onclick="this.form.cbi_state='add-section'; return true" value="<%:Add peer%>" title="<%:Add peer%>" disabled=""/>
 				</div>
 			</div>
 		</div>

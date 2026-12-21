@@ -49,8 +49,10 @@ end
 -- как сырой HTML в .cbi-map-descr (view/cbi/map.htm); scope — #cbi-network
 -- (id карты в cbi/map.htm), поэтому правки действуют только на этой странице.
 --   * <br /> перед подсказкой (выводит cbi/full_valuefooter.htm) убирается,
---     верхний отступ подсказки обнуляется — подсказки везде вплотную
---     к полям, единообразно для всех полей страницы;
+--     верхний отступ подсказки обнуляется — подсказки под чекбоксами
+--     остаются вплотную к полям;
+--   * подсказки текстовых/парольных полей: margin-top 4px — небольшой
+--     зазор, чтобы подсказка не прилипала к полю ввода;
 --   * .wg-peer-head — голова пира: имя и кнопка Delete на одной линии (п.3);
 --   * .wg-create-sep / .wg-create-field — отделительная линия и выравнивание
 --     блока создания пира в правой колонке (п.2).
@@ -58,6 +60,8 @@ m.description = [[
 <style>
 #cbi-network .cbi-value-field > br{display:none}
 #cbi-network .cbi-value-description{margin-top:0}
+#cbi-network .cbi-value-field:has(input[type="text"]) .cbi-value-description,
+#cbi-network .cbi-value-field:has(input[type="password"]) .cbi-value-description{margin-top:4px}
 #cbi-network .wg-peer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
 #cbi-network .wg-create-field{display:flex;align-items:center;gap:10px}

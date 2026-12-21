@@ -18,7 +18,7 @@ local req_args = dispatcher.context.requestargs
 local sid = (type(req_args) == "table" and req_args[1])
 	or http.formvalue("sid") or ""
 
-local m = Map("network", translate("Интерфейс WireGuard"))
+local m = Map("network", translate("WireGuard interface"))
 
 -- Текущая firewall-зона, в которую входит интерфейс (nil, если не входит)
 local function iface_zone()
@@ -38,10 +38,10 @@ end
 if not sid:match("^[a-zA-Z0-9_]+$")
    or uci:get("network", sid, "proto") ~= "wireguard" then
 	m.pageaction  = false
-	m.message     = translate("Интерфейс не найден")
-	m.description = translate("Интерфейс WireGuard с таким именем не найден. ") ..
+	m.message     = translate("Interface not found")
+	m.description = translate("WireGuard interface with this name not found. ") ..
 		'<a href="' .. dispatcher.build_url("admin", "vpn", "wireguard") .. '">' ..
-		translate("Вернуться к списку") .. '</a>'
+		translate("Back to the list") .. '</a>'
 	return m
 end
 
@@ -69,7 +69,7 @@ m.description = [[
 -- Тип UCI-секции пира на этой странице (используется формой и обёрткой parse)
 local peer_type = "wireguard_" .. sid
 
-local title = translate("Интерфейс WireGuard")
+local title = translate("WireGuard interface")
 local if_desc = uci:get("network", sid, "description")
 if if_desc and if_desc ~= "" then
 	title = title .. " — " .. if_desc
@@ -79,11 +79,11 @@ m.title = title
 -- ==================== Параметры интерфейса ====================
 
 local s_if = m:section(NamedSection, sid, "interface",
-	translate("Параметры интерфейса"),
-	translate("Настройки самого интерфейса WireGuard. Приватный ключ можно оставить пустым — пара ключей будет сгенерирована автоматически при первом запуске интерфейса."))
+	translate("Interface settings"),
+	translate("Settings of the WireGuard interface itself. The private key may be left empty — a key pair will be generated automatically on the first interface start."))
 
-local o_desc = s_if:option(Value, "description", translate("Описание"))
-o_desc.placeholder = translate("Например: VPN для ноутбуков")
+local o_desc = s_if:option(Value, "description", translate("Description"))
+o_desc.placeholder = translate("Example: VPN for laptops")
 
 -- Инверсия Flag (п.5 задачи 010): галочка = интерфейс ВКЛЮЧЁН.
 -- Значения enabled/disabled у Флага произвольные строки — совмещаем их со
@@ -93,25 +93,25 @@ o_desc.placeholder = translate("Например: VPN для ноутбуков"
 -- при этом работает штатно: галочка → fvalue == default → remove (опция
 -- удаляется из UCI); снятие галочки → write("1") → disabled="1".
 -- Условие commit_handler (disabled ~= "1") остаётся валидным и не меняется.
-local o_dis = s_if:option(Flag, "disabled", translate("Включить интерфейс"),
-	translate("Если галочка снята, интерфейс будет выключен."))
+local o_dis = s_if:option(Flag, "disabled", translate("Enable interface"),
+	translate("If unchecked, the interface will be disabled."))
 o_dis.enabled  = "0"
 o_dis.disabled = "1"
 o_dis.default  = "0"
 
-local o_port = s_if:option(Value, "listen_port", translate("Порт прослушивания"),
-	translate("UDP-порт для приёма подключений. Пустое значение — порт будет назначен автоматически при каждом запуске."))
+local o_port = s_if:option(Value, "listen_port", translate("Listen port"),
+	translate("UDP port for accepting connections. Empty value — the port will be assigned automatically on every start."))
 o_port.datatype    = "port"
 o_port.placeholder = "51820"
 
-local o_priv = s_if:option(Value, "private_key", translate("Приватный ключ"),
-	translate("Приватный ключ интерфейса. Оставьте поле пустым, чтобы ключ был сгенерирован автоматически при первом запуске."))
+local o_priv = s_if:option(Value, "private_key", translate("Private key"),
+	translate("Interface private key. Leave the field empty to have the key generated automatically on first start."))
 o_priv.password = true
 o_priv.datatype = "base64"
 o_priv.size     = 60
 
-local o_pub = s_if:option(DummyValue, "public_key", translate("Публичный ключ"),
-	translate("Публичный ключ, вычисленный из приватного (только для просмотра)."))
+local o_pub = s_if:option(DummyValue, "public_key", translate("Public key"),
+	translate("Public key computed from the private key (view only)."))
 function o_pub.cfgvalue(self, section)
 	local pub = uci:get("network", sid, "public_key")
 	if pub and pub ~= "" then
@@ -125,38 +125,38 @@ function o_pub.cfgvalue(self, section)
 			return rv.keys.pub
 		end
 	end
-	return translate("(будет сгенерирован при первом запуске)")
+	return translate("(will be generated on first start)")
 end
 
-local o_genkey = s_if:option(DummyValue, "genkey", translate("Генерация ключей"))
+local o_genkey = s_if:option(DummyValue, "genkey", translate("Key generation"))
 o_genkey.rawhtml = true
 function o_genkey.cfgvalue(self, section)
 	local url = dispatcher.build_url("admin", "vpn", "wireguard", "genkey", sid)
-	local msg = translate("Сгенерировать новую пару ключей? Несохранённые изменения на странице будут потеряны, интерфейс будет перезапущен.")
+	local msg = translate("Generate a new key pair? Unsaved changes on the page will be lost and the interface will be restarted.")
 	return '<a class="btn cbi-button" href="' .. url ..
 		'" onclick="return confirm(\'' .. msg .. '\')">' ..
-		translate("Сгенерировать пару ключей") .. '</a>'
+		translate("Generate key pair") .. '</a>'
 end
 
-local o_addr = s_if:option(DynamicList, "addresses", translate("IP-адреса интерфейса"),
-	translate("Адреса интерфейса в формате адрес/префикс, например 10.0.0.1/24."))
+local o_addr = s_if:option(DynamicList, "addresses", translate("Interface IP addresses"),
+	translate("Interface addresses in address/prefix format, e.g. 10.0.0.1/24."))
 o_addr.datatype = "ipmask"
 
 local o_mtu = s_if:option(Value, "mtu", translate("MTU"),
-	translate("Максимальный размер единичного пакета. Пустое значение — не менять."))
+	translate("Maximum size of a single packet. Empty value — do not change."))
 o_mtu.datatype    = "range(0,8940)"
-o_mtu.placeholder = translate("пусто — без изменений")
+o_mtu.placeholder = translate("empty — no change")
 
-local o_nohost = s_if:option(Flag, "nohostroute", translate("Не добавлять маршруты до пиров"),
-	translate("Отключает автоматическое добавление маршрутов к адресам пиров в системную таблицу маршрутизации."))
+local o_nohost = s_if:option(Flag, "nohostroute", translate("Do not add routes to peers"),
+	translate("Disables automatic addition of routes to peer addresses in the system routing table."))
 
 -- Выбор firewall-зоны: в UCI network не пишется (write — no-op),
 -- синхронизация списка устройств зон выполняется в commit_handler.
 local cur_zone = iface_zone()
 
-local o_zone = s_if:option(ListValue, "fw_zone", translate("Зона межсетевого экрана"),
-	translate("Зона межсетевого экрана, к которой будет добавлен интерфейс. Управляется только с этой страницы."))
-o_zone:value("", translate("(не назначена)"))
+local o_zone = s_if:option(ListValue, "fw_zone", translate("Firewall zone"),
+	translate("Firewall zone the interface will be added to. Managed only from this page."))
+o_zone:value("", translate("(not assigned)"))
 uci:foreach("firewall", "zone", function(z)
 	if z.name and z.name ~= "" then
 		o_zone:value(z.name, z.name)
@@ -172,8 +172,8 @@ end
 -- ==================== Пиры ====================
 
 local s_peers = m:section(TypedSection, peer_type,
-	translate("Пиры"),
-	translate("Ключи пиров и разрешённые IP-адреса. Для каждого пира укажите его публичный ключ и IP-адреса, которые он сможет достигать через туннель."))
+	translate("Peers"),
+	translate("Peer keys and allowed IP addresses. For each peer specify its public key and the IP addresses it will be able to reach through the tunnel."))
 s_peers.addremove = true
 -- Шаблон секции пиров (задача 010, шаг 3): вёрстка головы пира и блока
 -- создания — в work/root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
@@ -194,8 +194,8 @@ function s_peers.cfgsections(self)
 	return sections
 end
 
-local o_pkey = s_peers:option(Value, "public_key", translate("Публичный ключ"),
-	translate("Публичный ключ пира (обязательное поле)."))
+local o_pkey = s_peers:option(Value, "public_key", translate("Public key"),
+	translate("Peer public key (required field)."))
 o_pkey.datatype    = "base64"
 o_pkey.rmempty     = false
 o_pkey.size        = 60
@@ -204,46 +204,46 @@ o_pkey.size        = 60
 -- берётся из UCI, поле редактируемо (можно заменить ключ вручную). При
 -- создании пира через блок Add пара ключей генерируется автоматически —
 -- см. обёртку m.parse ниже.
-local o_ppriv = s_peers:option(Value, "private_key", translate("Приватный ключ"),
-	translate("Приватный ключ пира (для настройки клиентского устройства)."))
+local o_ppriv = s_peers:option(Value, "private_key", translate("Private key"),
+	translate("Peer private key (for configuring the client device)."))
 o_ppriv.password = true
 o_ppriv.datatype = "base64"
 o_ppriv.size     = 60
 
-local o_psk = s_peers:option(Value, "preshared_key", translate("Дополнительный ключ"),
-	translate("Необязательный дополнительный (симметричный) ключ пира."))
+local o_psk = s_peers:option(Value, "preshared_key", translate("Preshared key"),
+	translate("Optional additional (symmetric) key of the peer."))
 o_psk.password = true
 o_psk.datatype = "base64"
 o_psk.size     = 60
 
-local o_ai = s_peers:option(DynamicList, "allowed_ips", translate("Разрешённые IP-адреса"),
-	translate("Разрешённые IP-адреса пира в формате адрес/префикс, например 10.0.0.2/32. Значение 0.0.0.0/0 — весь интернет через туннель."))
+local o_ai = s_peers:option(DynamicList, "allowed_ips", translate("Allowed IP addresses"),
+	translate("Peer allowed IP addresses in address/prefix format, e.g. 10.0.0.2/32. The value 0.0.0.0/0 — the entire internet through the tunnel."))
 o_ai.datatype = "ipmask"
 
-local o_eh = s_peers:option(Value, "endpoint_host", translate("Хост конечной точки"),
-	translate("Адрес или имя хоста для исходящих подключений к пиру (необязательно)."))
+local o_eh = s_peers:option(Value, "endpoint_host", translate("Endpoint host"),
+	translate("Address or hostname for outgoing connections to the peer (optional)."))
 o_eh.datatype = "host"
 
-local o_ep = s_peers:option(Value, "endpoint_port", translate("Порт конечной точки"),
-	translate("UDP-порт пира. По умолчанию 51820."))
+local o_ep = s_peers:option(Value, "endpoint_port", translate("Endpoint port"),
+	translate("UDP port of the peer. Default 51820."))
 o_ep.datatype    = "port"
 o_ep.placeholder = "51820"
 
-local o_ka = s_peers:option(Value, "persistent_keepalive", translate("Интервал keepalive"),
-	translate("Интервал keepalive-пакетов в секундах (0 — отключено)."))
+local o_ka = s_peers:option(Value, "persistent_keepalive", translate("Keepalive interval"),
+	translate("Keepalive packet interval in seconds (0 — disabled)."))
 o_ka.datatype = "range(0,65535)"
 
-local o_rai = s_peers:option(Flag, "route_allowed_ips", translate("Маршруты до разрешённых адресов"),
-	translate("Автоматически добавлять маршруты до разрешённых адресов пира в системную таблицу маршрутизации."))
+local o_rai = s_peers:option(Flag, "route_allowed_ips", translate("Routes to allowed addresses"),
+	translate("Automatically add routes to the peer's allowed addresses in the system routing table."))
 
 -- Инверсия Flag (п.6 задачи 010): галочка = пир ВКЛЮЧЁН (см. o_dis выше).
 -- Семантика опции UCI не меняется — только соответствие галочки в форме.
-local o_pdis = s_peers:option(Flag, "disabled", translate("Включить пира"))
+local o_pdis = s_peers:option(Flag, "disabled", translate("Enable peer"))
 o_pdis.enabled  = "0"
 o_pdis.disabled = "1"
 o_pdis.default  = "0"
 
-local o_pdesc = s_peers:option(Value, "description", translate("Описание"))
+local o_pdesc = s_peers:option(Value, "description", translate("Description"))
 
 -- ==================== Применение ====================
 
@@ -337,7 +337,7 @@ function m.parse(self, readinput, ...)
 			end
 			if removed then
 				uci:save("network")
-				self.message = translate("Пир удалён")
+				self.message = translate("Peer deleted")
 			end
 			self.proceed = true
 			return FORM_PROCEED
@@ -349,29 +349,29 @@ function m.parse(self, readinput, ...)
 		local name = http.formvaluetable("cbi.cts.network." .. peer_type)[""]
 		if name and name ~= "" then
 			if not name:match("^[a-zA-Z0-9_]+$") then
-				self.message = translate("Недопустимое имя пира: только латинские буквы, цифры и подчёркивание")
+				self.message = translate("Invalid peer name: only Latin letters, digits and underscore")
 				return FORM_INVALID
 			end
 			if uci:get_all("network", name) then
-				self.message = translatef("Пир с именем %s уже существует", name)
+				self.message = translatef("Peer with name %s already exists", name)
 				return FORM_INVALID
 			end
 			local rv = util.ubus("luci.wireguard", "generateKeyPair", {})
 			if type(rv) ~= "table" or type(rv.keys) ~= "table"
 			   or not rv.keys.priv or not rv.keys.pub then
-				self.message = translate("Не удалось сгенерировать пару ключей")
+				self.message = translate("Failed to generate key pair")
 				return FORM_INVALID
 			end
 			local sname, serr = uci:section("network", peer_type, name)
 			if not sname then
-				self.message = translate("Не удалось создать пира") ..
+				self.message = translate("Failed to create peer") ..
 					(serr and (": " .. serr) or "")
 				return FORM_INVALID
 			end
 			uci:set("network", name, "public_key", rv.keys.pub)
 			uci:set("network", name, "private_key", rv.keys.priv)
 			uci:save("network")
-			self.message = translate("Пир добавлен, пара ключей сгенерирована")
+			self.message = translate("Peer added, key pair generated")
 			self.proceed = true
 			return FORM_PROCEED
 		end

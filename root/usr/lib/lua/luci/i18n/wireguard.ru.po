@@ -1,0 +1,244 @@
+# Русский каталог приложения LuCI WireGuard (задача 009, шаг 2).
+# Английские msgid — в коде приложения; переводы — в этом файле.
+# Формат: gettext .po (charset UTF-8). Генерация wireguard.ru.lmo —
+# tools/make_lmo.py (шаг 2C), каталог ставится в /usr/lib/lua/luci/i18n/.
+# Коллизии с base.ru.lmo приняты по значению base (решение пользователя,
+# отчёт report.2.md). Хвостовые пробелы в двух msgid сохранены как в коде.
+
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "WireGuard"
+msgstr "WireGuard"
+
+msgid "WireGuard interfaces. "
+msgstr "Интерфейсы WireGuard. "
+
+msgid "Create interface"
+msgstr "Создать интерфейс"
+
+msgid "WireGuard interfaces"
+msgstr "Интерфейсы WireGuard"
+
+msgid "The \"Edit\" button opens the interface settings; \"Delete\" removes the interface and its peers."
+msgstr "Кнопка «Изменить» открывает настройки интерфейса, «Удалить» — полностью удаляет интерфейс и его пиров."
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "Addresses"
+msgstr "Адреса"
+
+msgid "State"
+msgstr "Состояние"
+
+msgid "disabled"
+msgstr "отключено"
+
+msgid "enabled"
+msgstr "включено"
+
+msgid "Deletion"
+msgstr "Удаление"
+
+msgid "Delete interface \"%s\" and all its peers?"
+msgstr "Удалить интерфейс \"%s\" и все его пиры?"
+
+msgid "Delete"
+msgstr "Удалить"
+msgid "Creating WireGuard interface"
+msgstr "Создание интерфейса WireGuard"
+
+msgid "The interface is added to the standard network configuration (protocol wireguard). If no private key is specified, a key pair will be generated automatically on the first interface start."
+msgstr "Интерфейс добавляется в штатную конфигурацию сети (protocol wireguard). Если приватный ключ не указан, пара ключей будет автоматически сгенерирована при первом запуске интерфейса."
+
+msgid "Interface name"
+msgstr "Имя интерфейса"
+
+msgid "Unique name of the new interface: Latin letters, digits and underscore. It is used as the network device name in the configuration."
+msgstr "Уникальное имя нового интерфейса: латинские буквы, цифры и подчёркивание. Оно используется как имя сетевого устройства в конфигурации."
+
+msgid "Listen port"
+msgstr "Порт прослушивания"
+
+msgid "UDP port for accepting connections. Leave empty for automatic assignment."
+msgstr "UDP-порт для приёма подключений. Оставьте пустым для автоматического назначения."
+
+msgid "Invalid interface name"
+msgstr "Недопустимое имя интерфейса"
+
+msgid "Interface %s already exists"
+msgstr "Интерфейс %s уже существует"
+
+msgid "Failed to create interface"
+msgstr "Не удалось создать интерфейс"
+
+msgid "WireGuard interface"
+msgstr "Интерфейс WireGuard"
+
+msgid "Interface not found"
+msgstr "Интерфейс не найден"
+
+msgid "WireGuard interface with this name not found. "
+msgstr "Интерфейс WireGuard с таким именем не найден. "
+
+msgid "Back to the list"
+msgstr "Вернуться к списку"
+
+msgid "Interface settings"
+msgstr "Параметры интерфейса"
+
+msgid "Settings of the WireGuard interface itself. The private key may be left empty — a key pair will be generated automatically on the first interface start."
+msgstr "Настройки самого интерфейса WireGuard. Приватный ключ можно оставить пустым — пара ключей будет сгенерирована автоматически при первом запуске интерфейса."
+
+msgid "Example: VPN for laptops"
+msgstr "Например: VPN для ноутбуков"
+
+msgid "Enable interface"
+msgstr "Включить интерфейс"
+
+msgid "If unchecked, the interface will be disabled."
+msgstr "Если галочка снята, интерфейс будет выключен."
+
+msgid "UDP port for accepting connections. Empty value — the port will be assigned automatically on every start."
+msgstr "UDP-порт для приёма подключений. Пустое значение — порт будет назначен автоматически при каждом запуске."
+
+msgid "Private key"
+msgstr "Закрытый ключ"
+
+msgid "Interface private key. Leave the field empty to have the key generated automatically on first start."
+msgstr "Приватный ключ интерфейса. Оставьте поле пустым, чтобы ключ был сгенерирован автоматически при первом запуске."
+
+msgid "Public key"
+msgstr "Публичный ключ"
+
+msgid "Public key computed from the private key (view only)."
+msgstr "Публичный ключ, вычисленный из приватного (только для просмотра)."
+
+msgid "(will be generated on first start)"
+msgstr "(будет сгенерирован при первом запуске)"
+
+msgid "Key generation"
+msgstr "Генерация ключей"
+msgid "Generate a new key pair? Unsaved changes on the page will be lost and the interface will be restarted."
+msgstr "Сгенерировать новую пару ключей? Несохранённые изменения на странице будут потеряны, интерфейс будет перезапущен."
+
+msgid "Generate key pair"
+msgstr "Сгенерировать пару ключей"
+
+msgid "Interface IP addresses"
+msgstr "IP-адреса интерфейса"
+
+msgid "Interface addresses in address/prefix format, e.g. 10.0.0.1/24."
+msgstr "Адреса интерфейса в формате адрес/префикс, например 10.0.0.1/24."
+
+msgid "MTU"
+msgstr "<abbr title=\"Maximum Transmission Unit\">MTU</abbr>"
+
+msgid "Maximum size of a single packet. Empty value — do not change."
+msgstr "Максимальный размер единичного пакета. Пустое значение — не менять."
+
+msgid "empty — no change"
+msgstr "пусто — без изменений"
+
+msgid "Do not add routes to peers"
+msgstr "Не добавлять маршруты до пиров"
+
+msgid "Disables automatic addition of routes to peer addresses in the system routing table."
+msgstr "Отключает автоматическое добавление маршрутов к адресам пиров в системную таблицу маршрутизации."
+
+msgid "Firewall zone"
+msgstr "Зона межсетевого экрана"
+
+msgid "Firewall zone the interface will be added to. Managed only from this page."
+msgstr "Зона межсетевого экрана, к которой будет добавлен интерфейс. Управляется только с этой страницы."
+
+msgid "(not assigned)"
+msgstr "(не назначена)"
+
+msgid "Peers"
+msgstr "Равноправные узлы"
+
+msgid "Peer keys and allowed IP addresses. For each peer specify its public key and the IP addresses it will be able to reach through the tunnel."
+msgstr "Ключи пиров и разрешённые IP-адреса. Для каждого пира укажите его публичный ключ и IP-адреса, которые он сможет достигать через туннель."
+
+msgid "Peer public key (required field)."
+msgstr "Публичный ключ пира (обязательное поле)."
+
+msgid "Peer private key (for configuring the client device)."
+msgstr "Приватный ключ пира (для настройки клиентского устройства)."
+
+msgid "Preshared key"
+msgstr "Дополнительный ключ"
+
+msgid "Optional additional (symmetric) key of the peer."
+msgstr "Необязательный дополнительный (симметричный) ключ пира."
+
+msgid "Allowed IP addresses"
+msgstr "Разрешённые IP-адреса"
+
+msgid "Peer allowed IP addresses in address/prefix format, e.g. 10.0.0.2/32. The value 0.0.0.0/0 — the entire internet through the tunnel."
+msgstr "Разрешённые IP-адреса пира в формате адрес/префикс, например 10.0.0.2/32. Значение 0.0.0.0/0 — весь интернет через туннель."
+
+msgid "Endpoint host"
+msgstr "Хост конечной точки"
+
+msgid "Address or hostname for outgoing connections to the peer (optional)."
+msgstr "Адрес или имя хоста для исходящих подключений к пиру (необязательно)."
+msgid "Endpoint port"
+msgstr "Порт конечной точки"
+
+msgid "UDP port of the peer. Default 51820."
+msgstr "UDP-порт пира. По умолчанию 51820."
+
+msgid "Keepalive interval"
+msgstr "Интервал keepalive"
+
+msgid "Keepalive packet interval in seconds (0 — disabled)."
+msgstr "Интервал keepalive-пакетов в секундах (0 — отключено)."
+
+msgid "Routes to allowed addresses"
+msgstr "Маршруты до разрешённых адресов"
+
+msgid "Automatically add routes to the peer's allowed addresses in the system routing table."
+msgstr "Автоматически добавлять маршруты до разрешённых адресов пира в системную таблицу маршрутизации."
+
+msgid "Enable peer"
+msgstr "Включить пира"
+
+msgid "Peer deleted"
+msgstr "Пир удалён"
+
+msgid "Invalid peer name: only Latin letters, digits and underscore"
+msgstr "Недопустимое имя пира: только латинские буквы, цифры и подчёркивание"
+
+msgid "Peer with name %s already exists"
+msgstr "Пир с именем %s уже существует"
+
+msgid "Failed to generate key pair"
+msgstr "Не удалось сгенерировать пару ключей"
+
+msgid "Failed to create peer"
+msgstr "Не удалось создать пира"
+
+msgid "Peer added, key pair generated"
+msgstr "Пир добавлен, пара ключей сгенерирована"
+
+msgid "This section contains no values yet"
+msgstr "Здесь пока что пусто"
+
+msgid "New peer"
+msgstr "Новый пир"
+
+msgid "Add peer"
+msgstr "Добавить узел (peer)"
+
+msgid "Edit"
+msgstr "Изменить"

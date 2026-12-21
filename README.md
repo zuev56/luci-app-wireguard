@@ -26,7 +26,7 @@
 
 ## Установка
 
-Скопируйте 6 файлов репозитория на роутер, соблюдая пути установки
+Скопируйте 7 файлов репозитория на роутер, соблюдая пути установки
 (каталоги `controller/` и `model/cbi/` — это каталоги репозитория;
 пути справа — пути на роутере):
 
@@ -41,13 +41,16 @@ scp -O root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
                                                 root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
 scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
                                                 root@<роутер>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
+scp -O root/usr/lib/lua/luci/i18n/wireguard.ru.lmo
+                                                root@<роутер>:/usr/lib/lua/luci/i18n/wireguard.ru.lmo
 ```
 
 Ключ `scp -O` нужен, чтобы новый OpenSSH использовал старый протокол SCP
 (совместимость со старыми сборками dropbear на роутере).
 
-На роутере уберите возврат каретки (файлы могли быть перенесены с Windows,
-где строки заканчиваются на `\r\n`) и обновите LuCI:
+На роутере уберите возврат каретки у ТЕКСТОВЫХ файлов (файлы могли быть
+перенесены с Windows, где строки заканчиваются на `\r\n`) — бинарный
+`wireguard.ru.lmo` обрабатывать НЕ нужно — и обновите LuCI:
 
 ```sh
 sed -i 's/\r$//' \
@@ -66,7 +69,7 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Удаление (откат)
 
-Удалите те же 5 файлов, сбросьте кэш и перезапустите rpcd:
+Удалите те же 6 файлов, сбросьте кэш и перезапустите rpcd:
 
 ```sh
 rm -f \
@@ -75,7 +78,8 @@ rm -f \
   /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
   /usr/lib/lua/luci/view/wireguard-edit/tsection.htm \
-  /usr/share/rpcd/acl.d/luci-custom-wireguard.json
+  /usr/share/rpcd/acl.d/luci-custom-wireguard.json \
+  /usr/lib/lua/luci/i18n/wireguard.ru.lmo
 rmdir /usr/lib/lua/luci/view/wireguard-edit 2>/dev/null
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
@@ -121,6 +125,16 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Замечания
 
+- Интерфейс приложения двуязычный: при языке LuCI «русский» (или русском
+  `Accept-Language`) строки берутся из каталога переводов
+  `/usr/lib/lua/luci/i18n/wireguard.ru.lmo`; при английском языке выводится
+  английский текст, зашитый в код. Источник каталога —
+  `root/usr/lib/lua/luci/i18n/wireguard.ru.po` (бинарный `.lmo` собран из
+  него; формат — собственный бинарный формат LuCI `.lmo`, не GNU `.mo`).
+  Заголовок подменю — «WireGuard» без суффиксов на обоих языках.
+- Часть строк (например, «Равноправные узлы», «Закрытый ключ») берётся из
+  штатного каталога LuCI `base.ru.lmo` — значения в них намеренно совпадают
+  со штатными, чтобы интерфейс не «расходился» с другими страницами LuCI.
 - Приватные ключи хранятся в конфиге роутера как в штатном LuCI
   (доступ только у root); в интерфейсе поле приватного ключа — password.
 - Приложение не изменяет существующие пакеты и конфиги; откат — удаление

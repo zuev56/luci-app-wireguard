@@ -9,29 +9,26 @@ local http       = require("luci.http")
 local dispatcher = require("luci.dispatcher")
 
 local f = SimpleForm("wireguard-new",
-	translate("Создание интерфейса WireGuard"),
-	translate("Интерфейс добавляется в штатную конфигурацию сети (protocol wireguard). " ..
-		"Если приватный ключ не указан, пара ключей будет автоматически сгенерирована " ..
-		"при первом запуске интерфейса."))
+	translate("Creating WireGuard interface"),
+	translate("The interface is added to the standard network configuration (protocol wireguard). If no private key is specified, a key pair will be generated automatically on the first interface start."))
 
 f.reset = false
 
 local s = f:section(SimpleSection)
 
-local o_sid = s:option(Value, "sid", translate("Имя интерфейса"),
-	translate("Уникальное имя нового интерфейса: латинские буквы, цифры и подчёркивание. " ..
-		"Оно используется как имя сетевого устройства в конфигурации."))
+local o_sid = s:option(Value, "sid", translate("Interface name"),
+	translate("Unique name of the new interface: Latin letters, digits and underscore. It is used as the network device name in the configuration."))
 o_sid.datatype = "uciname"
 o_sid.rmempty  = false
 
-local o_desc = s:option(Value, "description", translate("Описание"))
+local o_desc = s:option(Value, "description", translate("Description"))
 -- ВАЖНО: не задаём optional=true. В SimpleForm (без UCI-секции и вкладок)
 -- AbstractValue.render скрывает optional-поле, если у него нет значения
 -- (cfgvalue=nil, вкладок нет) — поле просто не отрисуется. Пустое значение
 -- здесь и так разрешено: rmempty по умолчанию true.
 
-local o_port = s:option(Value, "listen_port", translate("Порт прослушивания"),
-	translate("UDP-порт для приёма подключений. Оставьте пустым для автоматического назначения."))
+local o_port = s:option(Value, "listen_port", translate("Listen port"),
+	translate("UDP port for accepting connections. Leave empty for automatic assignment."))
 o_port.datatype    = "port"
 o_port.placeholder = "51820"
 
@@ -42,18 +39,18 @@ function f.handle(self, state, data)
 
 	local sid = data.sid
 	if not sid or sid == "" or not sid:match("^[a-zA-Z0-9_]+$") then
-		self.errmessage = translate("Недопустимое имя интерфейса")
+		self.errmessage = translate("Invalid interface name")
 		return true
 	end
 
 	if uci:get("network", sid) ~= nil then
-		self.errmessage = translatef("Интерфейс %s уже существует", sid)
+		self.errmessage = translatef("Interface %s already exists", sid)
 		return true
 	end
 
 	local ok, err = uci:set("network", sid, "interface")
 	if not ok then
-		self.errmessage = translate("Не удалось создать интерфейс") ..
+		self.errmessage = translate("Failed to create interface") ..
 			(err and (": " .. err) or "")
 		return true
 	end

@@ -96,7 +96,7 @@ with sync_playwright() as p:
           f'заголовков: {len(titles)}')
 
     # п.3 (поздняя правка) — кнопка Delete внизу блока пира (под его полями),
-    # выровнена вправо
+    # выровнена влево
     ok3 = True
     detail3 = ''
     for i in range(n):
@@ -105,16 +105,16 @@ with sync_playwright() as p:
             const node = el.previousElementSibling;
             const nb = node ? node.getBoundingClientRect() : null;
             const btn = el.querySelector('input[type="submit"]').getBoundingClientRect();
-            return { dRight: d.right, btnRight: btn.right, btnTop: btn.top,
+            return { dLeft: d.left, btnLeft: btn.left, btnTop: btn.top,
                      nodeBottom: nb ? nb.bottom : null };
         }""")
         below = info['nodeBottom'] is not None and info['btnTop'] >= info['nodeBottom'] - 1
-        right = abs(info['dRight'] - info['btnRight']) <= 5
-        if not (below and right):
+        left = abs(info['dLeft'] - info['btnLeft']) <= 5
+        if not (below and left):
             ok3 = False
-            detail3 = f'блок {i}: под полями={below}, справа={right}'
+            detail3 = f'блок {i}: под полями={below}, слева={left}'
             break
-    check('П.3: кнопка Delete внизу блока пира, по правому краю', ok3,
+    check('П.3: кнопка Delete внизу блока пира, по левому краю', ok3,
           f'проверено блоков: {n}' + ((' | ' + detail3) if detail3 else ''))
 
     # hover-затемление ноды пира (обработчик cbi.js)
@@ -177,18 +177,19 @@ with sync_playwright() as p:
           t_if == 1 and t_pe == n, f'интерфейс: {t_if}, пиры: {t_pe}/{n}')
 
     # п.7 — отступы подсказок по правилам CSS страницы: базово margin-top:0;
-    # 4px — после текстовых/парольных полей и у публичных ключей (DummyValue),
-    # чтобы подсказка не прилипала к полю (правки задач 009/010).
+    # 4px — после текстовых/парольных полей, комбобоксов (select) и у публичных
+    # ключей (DummyValue), чтобы подсказка не прилипала к полю (правки 009/010).
     desc_info = page.evaluate("""() => [...document.querySelectorAll('.cbi-value-description')].map(e => {
         const field = e.closest('.cbi-value-field');
         const val = e.closest('.cbi-value');
         const afterInput = !!(field && field.querySelector('input[type="text"],input[type="password"]'));
+        const hasSelect = !!(field && field.querySelector('select'));
         const isPubKey = !!(val && (val.id || '').endsWith('-public_key'));
         return { mt: getComputedStyle(e).marginTop,
-                 want: (afterInput || isPubKey) ? '4px' : '0px' };
+                 want: (afterInput || hasSelect || isPubKey) ? '4px' : '0px' };
     })""")
     bad = [d for d in desc_info if d['mt'] != d['want']]
-    check('П.7: отступы подсказок соответствуют CSS (0px; 4px после текстовых полей и у публичных ключей)',
+    check('П.7: отступы подсказок соответствуют CSS (0px; 4px после текстовых полей, комбобоксов и у публичных ключей)',
           len(desc_info) > 0 and not bad,
           f'подсказок: {len(desc_info)}, отклонений: {len(bad)}')
     style_ok = page.evaluate("() => [...document.querySelectorAll('style')].some(s => s.textContent.includes('#cbi-network'))")

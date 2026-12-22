@@ -233,8 +233,10 @@ check("CSS: скрыт <br /> перед подсказкой",
 	html:find("#cbi-network .cbi-value-field > br{display:none}", 1, true) ~= nil)
 check("CSS: обнулён верхний отступ подсказки",
 	html:find("#cbi-network .cbi-value-description{margin-top:0}", 1, true) ~= nil)
-check("CSS: wg-peer-del — левое выравнивание и отступ",
-	html:find("#cbi-network .wg-peer-del{text-align:left;margin-top:8px}", 1, true) ~= nil)
+check("CSS: wg-peer-del — выравнивание по колонке полей и отступ",
+	html:find("#cbi-network .wg-peer-del{text-align:left;margin-top:8px;padding-left:200px}", 1, true) ~= nil)
+check("CSS: wg-peer-del — без отступа на мобильном (max-device-width: 600px)",
+	html:find("@media screen and (max-device-width: 600px){#cbi-network .wg-peer-del{padding-left:0}}", 1, true) ~= nil)
 check("CSS: отступ подсказки у комбобокса (select) — 4px",
 	html:find("#cbi-network .cbi-value-field:has(select)", 1, true) ~= nil)
 check("CSS: wg-create-sep — border-top",

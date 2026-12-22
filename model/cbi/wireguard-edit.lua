@@ -56,7 +56,11 @@ end
 --   * подсказка интерфейсного «Публичный ключ» (DummyValue — значение
 --     рисуется как простой текст, видимого поля нет): тот же зазор 4px;
 --   * .wg-peer-del — блок кнопки Delete внизу блока пира (после его полей),
---     по левому краю;
+--     выровнен по левому краю колонки полей: начало кнопки Delete по X
+--     совпадает с текстбоксом (padding-left 200px = заголовок темы 180px +
+--     margin-left поля 20px); при device-width ≤ 600px (мобильная раскладка —
+--     блок max-device-width: 600px в mobile.css) поля на всю ширину, отступ
+--     снимается — кнопка у левого края;
 --   * .wg-create-sep / .wg-create-field — отделительная линия и выравнивание
 --     блока создания пира в правой колонке (п.2); поле ввода «New peer»
 --     не растягивается (flex:0 0 auto), а сохраняет ширину темы 210px — как
@@ -72,7 +76,8 @@ m.description = [[
 #cbi-network .cbi-value-field:has(input[type="password"]) .cbi-value-description,
 #cbi-network .cbi-value-field:has(select) .cbi-value-description{margin-top:4px}
 #cbi-network .cbi-value[id$="-public_key"] .cbi-value-description{margin-top:4px}
-#cbi-network .wg-peer-del{text-align:left;margin-top:8px}
+#cbi-network .wg-peer-del{text-align:left;margin-top:8px;padding-left:200px}
+@media screen and (max-device-width: 600px){#cbi-network .wg-peer-del{padding-left:0}}
 #cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
 #cbi-network .wg-create-field{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #cbi-network .wg-create-field input[type="text"]{flex:0 0 auto}

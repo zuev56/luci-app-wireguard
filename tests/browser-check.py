@@ -96,25 +96,27 @@ with sync_playwright() as p:
           f'заголовков: {len(titles)}')
 
     # п.3 (поздняя правка) — кнопка Delete внизу блока пира (под его полями),
-    # выровнена влево
+    # в одной колонке с текстбоксами: начало кнопки по X совпадает с первым
+    # текстовым полем пира
     ok3 = True
     detail3 = ''
     for i in range(n):
         info = peers.nth(i).evaluate("""el => {
-            const d = el.getBoundingClientRect();
             const node = el.previousElementSibling;
             const nb = node ? node.getBoundingClientRect() : null;
             const btn = el.querySelector('input[type="submit"]').getBoundingClientRect();
-            return { dLeft: d.left, btnLeft: btn.left, btnTop: btn.top,
+            const inp = node ? node.querySelector('input[type="text"]').getBoundingClientRect() : null;
+            return { btnLeft: btn.left, btnTop: btn.top,
+                     inpLeft: inp ? inp.left : null,
                      nodeBottom: nb ? nb.bottom : null };
         }""")
         below = info['nodeBottom'] is not None and info['btnTop'] >= info['nodeBottom'] - 1
-        left = abs(info['dLeft'] - info['btnLeft']) <= 5
-        if not (below and left):
+        col = info['inpLeft'] is not None and abs(info['btnLeft'] - info['inpLeft']) <= 5
+        if not (below and col):
             ok3 = False
-            detail3 = f'блок {i}: под полями={below}, слева={left}'
+            detail3 = f'блок {i}: под полями={below}, колонка полей={col}'
             break
-    check('П.3: кнопка Delete внизу блока пира, по левому краю', ok3,
+    check('П.3: кнопка Delete внизу блока пира, в одной колонке с текстбоксами', ok3,
           f'проверено блоков: {n}' + ((' | ' + detail3) if detail3 else ''))
 
     # hover-затемление ноды пира (обработчик cbi.js)
@@ -223,6 +225,22 @@ with sync_playwright() as p:
     overflow = mp.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
     check('Мобильный viewport (390px): нет горизонтального переполнения', overflow <= 1,
           f'переполнение: {overflow}px')
+    # поздняя правка: на мобильном кнопка Delete привязана к левому краю
+    # (та же координата X, что у текстовых полей) и не во всю ширину
+    minfo = mp.evaluate("""() => {
+        const el = document.querySelector('.wg-peer-del');
+        const node = el.previousElementSibling;
+        const btn = el.querySelector('input[type="submit"]').getBoundingClientRect();
+        const inp = node.querySelector('input[type="text"]').getBoundingClientRect();
+        const blk = el.getBoundingClientRect();
+        return { btnLeft: btn.left, inpLeft: inp.left,
+                 btnW: btn.width, blkW: blk.width };
+    }""")
+    mok = (abs(minfo['btnLeft'] - minfo['inpLeft']) <= 5
+           and minfo['btnW'] < minfo['blkW'] * 0.9)
+    check('Мобильный viewport (390px): кнопка Delete у левого края, не во всю ширину', mok,
+          f"кнопка x={minfo['btnLeft']:.0f}, поле x={minfo['inpLeft']:.0f}, "
+          f"ширина {minfo['btnW']:.0f} из {minfo['blkW']:.0f}px блока")
     mp.screenshot(path=str(SHOT / 'mobile.png'), full_page=True)
     mctx.close()
 

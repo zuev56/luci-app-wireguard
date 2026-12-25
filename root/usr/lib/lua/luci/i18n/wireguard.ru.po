@@ -275,3 +275,21 @@ msgstr "Не удалось выдать адрес в туннеле: у инт
 
 msgid "No free tunnel address in subnet %s.0/24"
 msgstr "Свободных адресов в подсети туннеля %s.0/24 не найдено"
+
+msgid "Download .conf"
+msgstr "Скачать .conf"
+
+msgid "Peer configuration"
+msgstr "Конфигурация пира"
+
+msgid "Scan the QR code with your WireGuard app or download the configuration file"
+msgstr "Отсканируйте QR-код приложением WireGuard или скачайте файл конфигурации"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Failed to load the peer configuration"
+msgstr "Не удалось получить конфигурацию пира"
+
+msgid "QR code could not be rendered"
+msgstr "Не удалось отобразить QR-код"

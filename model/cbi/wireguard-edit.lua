@@ -68,6 +68,16 @@ end
 --     flex-wrap:wrap — на узких экранах (mobile.css задаёт полю width:100%)
 --     кнопка Add переносится на следующую строку, без горизонтального
 --     переполнения страницы;
+--   * .wg-peer-actions — блок кнопки «Download .conf» (задача 011, шаг 3)
+--     ПЕРЕД блоком Delete: та же выравнивающая колонка, что и у Delete
+--     (padding-left 200px, мобильное снятие отступа); display:flex + gap —
+--     на случай нескольких кнопок в блоке в будущем;
+--   * .wg-conf-* — модальное окно конфигурации пира (задача 011, шаг 3):
+--     оверлей position:fixed поверх страницы (z-index выше штатных модальных
+--     окон LuCI), карточка с фоном/текстом темы (var(--background-color-high)/
+--     var(--text-color) с фолбэками), QR на белом подкладе (контраст для
+--     сканера), кнопки — штатные классы темы .btn .cbi-button. Селекторы НЕ
+--     под #cbi-network: окно докладывается в body скриптом шаблона.
 m.description = [[
 <style>
 #cbi-network .cbi-value-field > br{display:none}
@@ -78,6 +88,15 @@ m.description = [[
 #cbi-network .cbi-value[id$="-public_key"] .cbi-value-description{margin-top:4px}
 #cbi-network .wg-peer-del{text-align:left;margin-top:8px;padding-left:200px}
 @media screen and (max-device-width: 600px){#cbi-network .wg-peer-del{padding-left:0}}
+#cbi-network .wg-peer-actions{display:flex;align-items:center;gap:10px;margin-top:8px;padding-left:200px}
+@media screen and (max-device-width: 600px){#cbi-network .wg-peer-actions{padding-left:0}}
+.wg-conf-modal-overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10001}
+.wg-conf-modal{background:var(--background-color-high,#fff);color:var(--text-color,#000);border-radius:8px;padding:16px 20px;max-width:92vw;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.wg-conf-modal h3{margin:0 0 12px}
+.wg-conf-qr{background:#fff;padding:10px;text-align:center;border-radius:4px}
+.wg-conf-qr svg{width:100%;max-width:320px;height:auto}
+.wg-conf-hint{margin:12px 0}
+.wg-conf-actions{display:flex;justify-content:flex-end;gap:10px}
 #cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
 #cbi-network .wg-create-field{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #cbi-network .wg-create-field input[type="text"]{flex:0 0 auto}

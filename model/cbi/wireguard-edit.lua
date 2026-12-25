@@ -95,6 +95,47 @@ if if_desc and if_desc ~= "" then
 end
 m.title = title
 
+-- ==================== Валидация ключей (задача 011, шаг 2) =================
+
+-- Формат ключа WireGuard: base64 из 44 символов (32 байта). Общая проверка
+-- для публичного/приватного/preshared ключа пира и приватного ключа
+-- интерфейса.
+local function wg_key_valid(value)
+	if type(value) ~= "string" or #value ~= 44 then
+		return false
+	end
+	-- В паттернах Lua 5.1 НЕТ квантификатора {n} («{43» и «}» — литеральные
+	-- символы, шаблон никогда бы не совпал), поэтому проверка иная:
+	-- последний символ обязан быть «=», а после вырезания допустимых base64-
+	-- символов из первых 43 символов ничего остаться не должно.
+	local stripped = value:sub(1, 43):gsub("[A-Za-z0-9+/]", "")
+	return value:sub(44) == "=" and #stripped == 0
+end
+
+-- Фабрика кастомных валидаторов полей-ключей. Без кастомного validate LuCI
+-- показывает только общие фразы «missing»/«invalid» без указания поля,
+-- поэтому каждое ключевое поле получает своё внятное сообщение — оно
+-- печатается дословно в блоке ошибок секции (cbi/ucisection.htm →
+-- self.error[section]). Семантика AbstractValue.validate: (value, nil) —
+-- успех; (nil, сообщение) — ошибка. Пустое значение допустимо, если поле
+-- не обязательное (rmempty не false); пустое обязательное поле — ошибка.
+-- Клиентская валидация (validation.js) типа base64 не знает — подсказки в
+-- браузере для этих полей не будет, проверка серверная.
+local function wg_key_validator(msg_required, msg_invalid)
+	return function(self, value)
+		if not value or value == "" then
+			if self.rmempty == false then
+				return nil, msg_required
+			end
+			return value
+		end
+		if not wg_key_valid(value) then
+			return nil, msg_invalid
+		end
+		return value
+	end
+end
+
 -- ==================== Параметры интерфейса ====================
 
 local s_if = m:section(NamedSection, sid, "interface",
@@ -128,6 +169,8 @@ local o_priv = s_if:option(Value, "private_key", translate("Private key"),
 o_priv.password = true
 o_priv.datatype = "base64"
 o_priv.size     = 60
+o_priv.validate = wg_key_validator(nil,
+	translate("Invalid interface private key format (expected 44 base64 characters)"))
 
 local o_pub = s_if:option(DummyValue, "public_key", translate("Public key"),
 	translate("Public key computed from the private key (view only)."))
@@ -218,6 +261,9 @@ local o_pkey = s_peers:option(Value, "public_key", translate("Public key"),
 o_pkey.datatype    = "base64"
 o_pkey.rmempty     = false
 o_pkey.size        = 60
+o_pkey.validate    = wg_key_validator(
+	translate("Public key is required"),
+	translate("Invalid peer public key format (expected 44 base64 characters)"))
 
 -- Приватный ключ пира (пп.1/3 задачи 010): masked-поле (password), значение
 -- берётся из UCI, поле редактируемо (можно заменить ключ вручную). При
@@ -228,16 +274,52 @@ local o_ppriv = s_peers:option(Value, "private_key", translate("Private key"),
 o_ppriv.password = true
 o_ppriv.datatype = "base64"
 o_ppriv.size     = 60
+o_ppriv.validate = wg_key_validator(nil,
+	translate("Invalid peer private key format (expected 44 base64 characters)"))
 
 local o_psk = s_peers:option(Value, "preshared_key", translate("Preshared key"),
 	translate("Optional additional (symmetric) key of the peer."))
 o_psk.password = true
 o_psk.datatype = "base64"
 o_psk.size     = 60
+o_psk.validate = wg_key_validator(nil,
+	translate("Invalid preshared key format (expected 44 base64 characters)"))
 
-local o_ai = s_peers:option(DynamicList, "allowed_ips", translate("Allowed IP addresses"),
-	translate("Peer allowed IP addresses in address/prefix format, e.g. 10.0.0.2/32. The value 0.0.0.0/0 — the entire internet through the tunnel."))
-o_ai.datatype = "ipmask"
+-- Маршруты клиентского конфига (задача 011, вариант 1): значение поля
+-- «AllowedIPs» в UI уходит в генерируемый клиентский .conf (кнопка
+-- скачивания, шаг 3). В UCI — кастомная опция client_allowed_ips; netifd
+-- (/lib/netifd/proto/wireguard.sh) читает фиксированный список опций пира
+-- и неизвестные игнорирует (проверено в задаче 010), на туннель опция не
+-- влияет. По умолчанию 0.0.0.0/0: ставится при создании пира (обработчик
+-- Add ниже); cfgvalue подставляет дефолт, если опция пуста/отсутствует —
+-- при равенстве formvalue и cfgvalue запись в UCI не происходит
+-- (AbstractValue.parse), опция не «замусоривается».
+local o_cai = s_peers:option(DynamicList, "client_allowed_ips", translate("AllowedIPs (client routes)"),
+	translate("IP routes for the client configuration file (peer download button). The value 0.0.0.0/0 — the entire internet through the tunnel. Does not affect the tunnel itself."))
+o_cai.datatype = "ipmask"
+-- Дефолт отображения 0.0.0.0/0, если опция в UCI пуста/отсутствует (пиры,
+-- созданные до задачи 011). Запись в UCI при этом не происходит: при
+-- равенстве formvalue и cfgvalue AbstractValue.parse пропускает write
+-- (сверка таблиц в начале parse + `not (fvalue == cvalue)`).
+local dynlist_cfgvalue_orig = DynamicList.cfgvalue
+function o_cai.cfgvalue(self, section)
+	local v = dynlist_cfgvalue_orig(self, section)
+	if not v or #v == 0 then
+		return { "0.0.0.0/0" }
+	end
+	return v
+end
+
+-- Адрес пира в туннеле (/32) — системный (задача 011, вариант 1): выдаётся
+-- один раз при создании пира (следующий свободный 10.0.0.X/32, см.
+-- assign_tunnel_address в обработчике Add ниже) и не переназначается при
+-- последующих сохранениях. Поле только для отображения: readonly=true —
+-- Value.parse на роутере сразу делает return при readonly (строка
+-- `if self.readonly then return end`), поэтому форма никогда не перезапишет
+-- и не удалит allowed_ips в UCI.
+local o_ai = s_peers:option(Value, "allowed_ips", translate("Tunnel address (assigned automatically)"),
+	translate("Peer address inside the tunnel (/32). Assigned once when the peer is created and never changed afterwards; used in the generated client configuration."))
+o_ai.readonly = true
 
 local o_eh = s_peers:option(Value, "endpoint_host", translate("Endpoint host"),
 	translate("Address or hostname for outgoing connections to the peer (optional)."))
@@ -333,6 +415,48 @@ end
 -- Все прочие submit'ы (Save, Save & Apply) идут через обычный полный
 -- parse → save → commit_handler, как раньше.
 
+-- Выдача адреса пира в туннеле (задача 011, вариант 1): первый свободный
+-- IPv4-адрес первого /24 интерфейса, не занятый ни адресом интерфейса, ни
+-- allowed_ips существующих пиров этого интерфейса. Возвращает адрес вида
+-- "10.0.0.X/32" либо nil + сообщение об ошибке. Вызывается ТОЛЬКО при
+-- создании пира и только если allowed_ips ещё не задан (один раз, без
+-- переназначения при последующих сохранениях).
+local function assign_tunnel_address()
+	local occupied = { }
+	local base24   -- начало первого /24 интерфейса, напр. "10.0.0."
+	local ifaddrs = uci:get_list("network", sid, "addresses") or { }
+	for _, a in ipairs(ifaddrs) do
+		-- только IPv4 (адреса вида адрес/префикс); IPv6 — nil, пропускается
+		local ip = a:match("^([0-9%.]+)%/")
+		if ip then
+			occupied[ip] = true
+			base24 = base24 or (ip:match("^(.+)%.%d+$") .. ".")
+		end
+	end
+	uci:foreach("network", peer_type, function(sec)
+		local ai = sec.allowed_ips
+		if type(ai) == "table" then
+			for _, x in ipairs(ai) do
+				local ip = type(x) == "string" and x:match("^([0-9%.]+)") or nil
+				if ip then occupied[ip] = true end
+			end
+		elseif type(ai) == "string" then
+			local ip = ai:match("^([0-9%.]+)")
+			if ip then occupied[ip] = true end
+		end
+	end)
+	if not base24 then
+		return nil, translate("Cannot assign a tunnel address: the interface has no IPv4 address")
+	end
+	for i = 1, 254 do
+		local ip = base24 .. i
+		if not occupied[ip] then
+			return ip .. "/32"
+		end
+	end
+	return nil, translatef("No free tunnel address in subnet %s.0/24", base24:sub(1, #base24 - 1))
+end
+
 local map_parse_orig = m.parse
 
 function m.parse(self, readinput, ...)
@@ -389,6 +513,21 @@ function m.parse(self, readinput, ...)
 			end
 			uci:set("network", name, "public_key", rv.keys.pub)
 			uci:set("network", name, "private_key", rv.keys.priv)
+			-- Клиентские маршруты по умолчанию (задача 011): 0.0.0.0/0
+			uci:set("network", name, "client_allowed_ips", "0.0.0.0/0")
+			-- Адрес в туннеле выдаётся один раз при создании (вариант 1):
+			-- только если allowed_ips ещё не задан
+			if not uci:get("network", name, "allowed_ips") then
+				local addr, aerr = assign_tunnel_address()
+				if not addr then
+					-- не оставляем полуфабрикат: удаляем созданную секцию
+					uci:delete("network", name)
+					uci:save("network")
+					self.message = aerr
+					return FORM_INVALID
+				end
+				uci:set("network", name, "allowed_ips", addr)
+			end
 			uci:save("network")
 			self.message = translate("Peer added, key pair generated")
 			self.proceed = true

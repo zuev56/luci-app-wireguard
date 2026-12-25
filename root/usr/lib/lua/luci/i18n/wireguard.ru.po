@@ -242,3 +242,36 @@ msgstr "Добавить узел (peer)"
 
 msgid "Edit"
 msgstr "Изменить"
+
+msgid "Public key is required"
+msgstr "Публичный ключ обязателен"
+
+msgid "Invalid peer public key format (expected 44 base64 characters)"
+msgstr "Неверный формат публичного ключа пира (ожидается 44 символа base64)"
+
+msgid "Invalid peer private key format (expected 44 base64 characters)"
+msgstr "Неверный формат приватного ключа пира (ожидается 44 символа base64)"
+
+msgid "Invalid preshared key format (expected 44 base64 characters)"
+msgstr "Неверный формат дополнительного ключа (ожидается 44 символа base64)"
+
+msgid "Invalid interface private key format (expected 44 base64 characters)"
+msgstr "Неверный формат приватного ключа интерфейса (ожидается 44 символа base64)"
+
+msgid "AllowedIPs (client routes)"
+msgstr "AllowedIPs (маршруты клиентского конфига)"
+
+msgid "IP routes for the client configuration file (peer download button). The value 0.0.0.0/0 — the entire internet through the tunnel. Does not affect the tunnel itself."
+msgstr "IP-маршруты для клиентского файла конфигурации (кнопка скачивания у пира). Значение 0.0.0.0/0 — весь интернет через туннель. На сам туннель не влияет."
+
+msgid "Tunnel address (assigned automatically)"
+msgstr "Адрес в туннеле (выдаётся автоматически)"
+
+msgid "Peer address inside the tunnel (/32). Assigned once when the peer is created and never changed afterwards; used in the generated client configuration."
+msgstr "Адрес пира внутри туннеля (/32). Выдаётся один раз при создании пира и далее не меняется; используется в генерируемой клиентской конфигурации."
+
+msgid "Cannot assign a tunnel address: the interface has no IPv4 address"
+msgstr "Не удалось выдать адрес в туннеле: у интерфейса нет IPv4-адреса"
+
+msgid "No free tunnel address in subnet %s.0/24"
+msgstr "Свободных адресов в подсети туннеля %s.0/24 не найдено"

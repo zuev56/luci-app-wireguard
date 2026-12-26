@@ -11,8 +11,31 @@
 - параметры интерфейса: имя, описание, включение/отключение, порт
   прослушивания, приватный и публичный ключи, IP-адреса, MTU, зона firewall;
 - генерация ключей (через штатный rpcd-объект `luci.wireguard`);
-- пиры: публичный ключ, pre-shared key (опционально), AllowedIPs,
-  endpoint (хост:порт), PersistentKeepalive, включение/отключение.
+- пиры: табличный список на странице интерфейса (имя, описание, адрес в
+  туннеле, маршруты клиента, состояние) с кнопками **Edit**,
+  **Download .conf** (файл конфигурации клиента + QR-код) и **Delete**;
+  создание и редактирование пира — на отдельных страницах;
+- параметры пира: публичный ключ, приватный ключ (masked-поле), pre-shared
+  key (опционально), AllowedIPs, маршруты клиента, endpoint (хост:порт),
+  PersistentKeepalive, включение/отключение.
+
+## Структура страниц
+
+- `/admin/vpn/wireguard` — список WireGuard-интерфейсов (штатный CBI Table);
+- `/admin/vpn/wireguard/new` — создание интерфейса;
+- `/admin/vpn/wireguard/edit/<iface>` — страница интерфейса: параметры +
+  **табличный список пиров** с кнопками Edit / Download .conf / Delete и
+  кнопкой «Создать пира» вверху списка;
+- `/admin/vpn/wireguard/edit/<iface>/newpeer` — **отдельная страница
+  создания пира** (поле «имя пира» + все параметры пира; после создания —
+  переход на страницу интерфейса). Имя `newpeer` в этом сегменте URL —
+  **зарезервированное**: создать пира с именем `newpeer` нельзя
+  (отклоняется валидатором имени, иначе конфликт маршрута);
+- `/admin/vpn/wireguard/edit/<iface>/<peer>` — **отдельная страница правки
+  пира** (все параметры пира, Save / Save & Apply);
+- маршруты `del/<sid>`, `genkey/<sid>`, `getconf/<peer>` — служебные
+  (удаление интерфейса, генерация ключей, конфигурация клиента для
+  Download .conf).
 
 Данные хранятся в штатном UCI (`/etc/config/network`, протокол `wireguard`),
 поэтому netifd и `wireguard-tools` работают как обычно, штатный редактор
@@ -28,19 +51,24 @@
 
 ## Установка
 
-Скопируйте 7 файлов репозитория на роутер, соблюдая пути установки
-(каталоги `controller/` и `model/cbi/` — это каталоги репозитория;
+Скопируйте 11 файлов репозитория на роутер, соблюдая пути установки
+(каталоги `controller/`, `model/cbi/` и `root/` — каталоги репозитория;
 пути справа — пути на роутере):
 
 ```sh
-# каталог для шаблона страницы правки пира на роутере может отсутствовать
+# каталоги для шаблонов страниц на роутере могут отсутствовать
 ssh root@<роутер> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit'
 scp -O controller/wireguard.lua                 root@<роутер>:/usr/lib/lua/luci/controller/wireguard.lua
 scp -O model/cbi/wireguard.lua                  root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard.lua
 scp -O model/cbi/wireguard-new.lua              root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-new.lua
 scp -O model/cbi/wireguard-edit.lua             root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-edit.lua
-scp -O root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
-                                                root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
+scp -O model/cbi/wireguard-peer.lua             root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-peer.lua
+scp -O model/cbi/wireguard-peer-edit.lua        root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-peer-edit.lua
+scp -O model/cbi/wireguard-peer-new.lua         root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua
+scp -O root/usr/lib/lua/luci/view/wireguard-edit/map.htm
+                                                root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/map.htm
+scp -O root/usr/lib/lua/luci/view/wireguard-edit/confmodal.htm
+                                                root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/confmodal.htm
 scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
                                                 root@<роутер>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
 scp -O root/usr/lib/lua/luci/i18n/wireguard.ru.lmo
@@ -60,18 +88,26 @@ sed -i 's/\r$//' \
   /usr/lib/lua/luci/model/cbi/wireguard.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
-  /usr/lib/lua/luci/view/wireguard-edit/tsection.htm \
+  /usr/lib/lua/luci/model/cbi/wireguard-peer.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-peer-edit.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua \
+  /usr/lib/lua/luci/view/wireguard-edit/map.htm \
+  /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
 ```
+
+Если обновляетесь с версии до задачи 012 — удалите устаревший шаблон
+`/usr/lib/lua/luci/view/wireguard-edit/tsection.htm` (в текущей версии
+он не используется).
 
 После этого в LuCI (VPN → WireGuard) появится подменю «WireGuard».
 После повторного входа в LuCI подменю гарантированно на месте.
 
 ## Удаление (откат)
 
-Удалите те же 7 файлов, сбросьте кэш и перезапустите rpcd:
+Удалите те же 11 файлов, сбросьте кэш и перезапустите rpcd:
 
 ```sh
 rm -f \
@@ -79,7 +115,11 @@ rm -f \
   /usr/lib/lua/luci/model/cbi/wireguard.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-new.lua \
   /usr/lib/lua/luci/model/cbi/wireguard-edit.lua \
-  /usr/lib/lua/luci/view/wireguard-edit/tsection.htm \
+  /usr/lib/lua/luci/model/cbi/wireguard-peer.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-peer-edit.lua \
+  /usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua \
+  /usr/lib/lua/luci/view/wireguard-edit/map.htm \
+  /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json \
   /usr/lib/lua/luci/i18n/wireguard.ru.lmo
 rmdir /usr/lib/lua/luci/view/wireguard-edit 2>/dev/null
@@ -101,19 +141,28 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Тесты
 
-В каталоге `tests/` — регрессионные тесты задачи UX страницы правки:
+В каталоге `tests/` — регрессионные тесты:
 
-- `step1-test.lua`, `step2-test.lua`, `step3-render-test.lua` — Lua-тесты
-  модели (инверсия Флага «Выключить интерфейс», сортировка пиров без учёта
-  регистра, рендер страницы). Запуск на роутере при установленных файлах
-  приложения: `lua tests/step1-test.lua` и т.д. Все изменения UCI — только
-  в памяти процесса (без save/commit), `/etc/config/network` не изменяется.
-- `browser-check.py` — живые браузерные проверки страницы правки в режиме
-  только чтение (рендер, JS, вёрстка, мобильный viewport; скриншоты в
-  `SHOT_DIR`). Нужны `playwright` и `chromium-headless-shell`:
+- `t012-step1-test.lua`, `t012-step2-test.lua`, `t012-step3-table-test.lua`
+  — Lua-харнесс-тесты задачи 012 (страница правки пира, страница создания
+  пира, табличный список пиров). Запуск на роутере при установленных
+  файлах приложения: `lua /tmp/<файт>.lua` (предварительно скопировать).
+  Все мутирующие вызовы UCI (save/commit/sys.call) — записывающие заглушки;
+  тестовые секции создаются и удаляются самим тестом.
+- `step1-test.lua`, `step2-test.lua`, `step3-conf-btn-test.lua`,
+  `step3-render-test.lua` — исторические тесты задач 010/011 (предыдущая
+  inline-структура страницы пиров); `step3-render-test.lua` помечен
+  устаревшим (заменён на `t012-step3-table-test.lua`).
+- `browser-check.py` — живые браузерные проверки в режиме только чтение:
+  табличный список пиров на странице интерфейса, кнопки Edit /
+  Download .conf / Delete (без сабмитов), модалка конфига с QR и
+  скачиванием .conf, страницы правки и создания пира, EN-локаль
+  (скриншоты в `SHOT_DIR`). Нужны `playwright` и
+  `chromium-headless-shell`:
   `LUCI_USER=... LUCI_PASS=... python3 tests/browser-check.py`.
 - `add-delete-check.py` — живой раунд создания и удаления временного пира
-  `zz_probe_tmp` через UI, с полным откатом UCI-дельты в конце.
+  `zz_probe_tmp` через UI (устарел: ориентирован на предыдущую
+  inline-структуру страницы пиров до задачи 012).
 
 Учётные данные LuCI передаются только через переменные окружения
 `LUCI_USER`/`LUCI_PASS` и никогда не печатаются; адреса, имена интерфейсов
@@ -122,15 +171,20 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Скриншоты
 
-Кадры обрезаны до интерфейса; в кадре правки показан временный тестовый
-интерфейс с тестовыми данными (реальные ключи и адреса не используются).
+Кадры обрезаны до интерфейса; в кадрах ru/en-01…03 показан временный
+тестовый интерфейс с тестовыми данными (реальные ключи и адреса не
+используются). Кадр ru/en-04 — табличный список пиров на странице
+интерфейса (задача 012): колонки имя / описание / адрес в туннеле /
+маршруты клиента / состояние + кнопки Edit, Download .conf, Delete;
+в кадре реальный интерфейс wg0 (имена пиров и адреса туннеля — значения
+конфигурации, не секреты; ключи в кадр не попадают).
 
 | Русский | English |
 |---|---|
 | ![Меню VPN: подменю «WireGuard» без суффикса](screenshots/ru-01-menu-vpn.png) | ![VPN menu: «WireGuard» submenu without suffix](screenshots/en-01-menu-vpn.png) |
 | ![Список WireGuard-интерфейсов](screenshots/ru-02-interface-list.png) | ![WireGuard interface list](screenshots/en-02-interface-list.png) |
 | ![Форма создания интерфейса](screenshots/ru-03-create-form.png) | ![Create interface form](screenshots/en-03-create-form.png) |
-| ![Форма правки интерфейса с секцией «Пиры»](screenshots/ru-04-edit-form-peers.png) | ![Edit interface form with Peers section](screenshots/en-04-edit-form-peers.png) |
+| ![Табличный список пиров на странице интерфейса](screenshots/ru-04-edit-form-peers.png) | ![Peer table on the interface page](screenshots/en-04-edit-form-peers.png) |
 
 ## Замечания
 

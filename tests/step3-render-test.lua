@@ -1,3 +1,9 @@
+-- УСТАРЕЛ (задача 012, шаг 3): инлайн-формы пиров и шаблон
+-- wireguard-edit/tsection.htm удалены — список пиров переведён на Table-
+-- секцию. Тест заменён на tests/t012-step3-table-test.lua (табличный
+-- список: колонки, Edit/Delete/Download .conf, Delete через parse, Save-
+-- путь). Оставлен только как исторический артефакт задачи 010, НЕ запускать.
+--
 -- Тест шага 3 задачи 010: рендер страницы правки WireGuard с новым
 -- шаблоном секции пиров (wireguard-edit/tsection.htm) и CSS через m.description.
 -- Запуск на роутере: lua /tmp/step3-render-test.lua

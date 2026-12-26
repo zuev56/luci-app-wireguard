@@ -88,8 +88,7 @@ return function(sid)
 	-- теми же сообщениями, что в Add-ветке wireguard-edit.lua (включая
 	-- зарезервированное имя «newpeer» и проверку дубликата через uci:get_all).
 	local o_name = s:option(cbi.Value, "peer_name", translate("New peer"),
-		translate("Unique name of the new peer: Latin letters, digits and underscore. " ..
-		"The name is used as the UCI section name and in URLs."))
+		translate("Unique name of the new peer: Latin letters, digits and underscore. The name is used as the UCI section name and in URLs."))
 
 	-- Поля пира — из общего хелпера (дословно как на странице правки).
 	local o = peer_helper.define_peer_options(s, sid, peer_type)

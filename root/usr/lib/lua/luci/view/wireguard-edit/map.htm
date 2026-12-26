@@ -1,0 +1,10 @@
+<%
+-- Шаблон страницы правки интерфейса WireGuard (задача 012, шаг 3).
+-- Обёртка штатного cbi/map: после содержимого карты подключает модалку
+-- конфигурации пира (wireguard-edit/confmodal.htm — CSS и JS кнопки
+-- «Download .conf»). Подключается через m.template в
+-- model/cbi/wireguard-edit.lua. Scope (self, readable, messages, ...)
+-- пробрасывается инклудом без изменений.
+%>
+<%+cbi/map%>
+<%+wireguard-edit/confmodal%>

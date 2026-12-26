@@ -1,0 +1,193 @@
+<%
+-- Модалка конфигурации пира (задача 012, шаг 3; перенесена из инлайн-шаблона
+-- пиров wireguard-edit/tsection.htm, задача 011, шаг 3).
+-- CSS и JS кнопки «Download .conf» табличного списка пиров. Подключается
+-- обёрткой шаблона wireguard-edit/map.htm (см. model/cbi/wireguard-edit.lua).
+--
+-- Поведение (дизайн — report.1.md задачи 011, §5.1):
+--   * клик → GET контроллера getconf (URL — из data-url кнопки + сегмент
+--     с именем пира; GET без токена — диспетчер LuCI требует токен только
+--     для мутаций) → модальное окно с QR-кодом и кнопкой «Скачать .conf»
+--     (Blob-скачивание текста, имя файла — из Content-Disposition ответа);
+--   * QR рисуется клиентски: uqr.js подключается ТОЛЬКО через лоадер
+--     LuCI L.require('uqr') (модульный стиль, top-level return —
+--     обычный <script src> дал бы синтаксическую ошибку). ВАЖНО:
+--     L.require(name) возвращает Promise (второй аргумент — не колбэк,
+--     а внутренний массив для детекта циклов), поэтому используется
+--     .then(onFulfilled, onRejected); вызов uqr.renderSVG(text,
+--     {pixelSize:4, ...}) → строка SVG (образец —
+--     /www/luci-static/resources/protocol/wireguard.js на роутере);
+--   * все надписи модального окна берутся из data-* атрибутов кнопки —
+--     их переводит модель из каталога wireguard.ru.po, поэтому
+--     надписи не зависят от того, какой каталог подхватит глобальный
+--     _() в JS;
+--   * скрипт использует только ванильный DOM (createElement и т.п.),
+--     globals LuCI (E/dom/ui) не требуются; единственный LuCI-globals —
+--     L (лоадер uqr), и обращение к нему происходит уже по клику, когда
+--     страница полностью загружена.
+--
+-- Dirty-tracking НЕ нужен (решение — report.3.md задачи 012): в шаге 3
+-- список пиров табличный и находится ВНЕ форм ввода (поля пира — на
+-- отдельной странице edit/<iface>/<peer>), .conf всегда соответствует
+-- сохранённой конфигурации — кнопка активна всегда; в старом инлайн-
+-- шаблоне кнопка деактивировалась при изменениях ПОЛЕЙ пира на той же
+-- странице, таких изменений здесь нет.
+--
+-- Защита от двойного навешивания слушателей (шаблон может быть
+-- инклудирован повторно) — атрибут data-wired на кнопке.
+%>
+<style>
+.wg-conf-modal-overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10001}
+.wg-conf-modal{background:var(--background-color-high,#fff);color:var(--text-color,#000);border-radius:8px;padding:16px 20px;max-width:92vw;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.wg-conf-modal h3{margin:0 0 12px}
+.wg-conf-qr{background:#fff;padding:10px;text-align:center;border-radius:4px}
+.wg-conf-qr svg{width:100%;max-width:320px;height:auto}
+.wg-conf-hint{margin:12px 0}
+.wg-conf-actions{display:flex;justify-content:flex-end;gap:10px}
+</style>
+<script>
+(function() {
+	'use strict';
+
+	function closeModal(overlay, onKey) {
+		document.removeEventListener('keydown', onKey);
+		overlay.remove();
+	}
+
+	function showConfModal(btn, peer, confText, disposition) {
+		/* Имя файла из Content-Disposition контроллера («<sid>-<peer>.conf»);
+		 * запасной вариант — <peer>.conf */
+		var fname = peer + '.conf';
+		if (disposition) {
+			var m = /filename="?([^";]+)"?/.exec(disposition);
+			if (m)
+				fname = m[1];
+		}
+
+		var overlay = document.createElement('div');
+		overlay.className = 'wg-conf-modal-overlay';
+
+		var box = document.createElement('div');
+		box.className = 'wg-conf-modal';
+		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-modal', 'true');
+
+		var title = document.createElement('h3');
+		title.textContent = btn.getAttribute('data-title') + ' ' + peer;
+
+		var qrwrap = document.createElement('div');
+		qrwrap.className = 'wg-conf-qr';
+
+		var hint = document.createElement('p');
+		hint.className = 'wg-conf-hint';
+		hint.textContent = btn.getAttribute('data-hint');
+
+		var actions = document.createElement('div');
+		actions.className = 'wg-conf-actions';
+
+		var dl = document.createElement('button');
+		dl.type = 'button';
+		dl.className = 'btn cbi-button cbi-button-positive';
+		dl.textContent = btn.getAttribute('data-download');
+		dl.addEventListener('click', function() {
+			var blob = new Blob([confText], { type: 'text/plain;charset=utf-8' });
+			var a = document.createElement('a');
+			a.href = URL.createObjectURL(blob);
+			a.download = fname;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(a.href);
+		});
+
+		var closeBtn = document.createElement('button');
+		closeBtn.type = 'button';
+		closeBtn.className = 'btn cbi-button';
+		closeBtn.textContent = btn.getAttribute('data-close');
+		closeBtn.addEventListener('click', function() {
+			closeModal(overlay, onKey);
+		});
+
+		actions.appendChild(dl);
+		actions.appendChild(closeBtn);
+
+		box.appendChild(title);
+		box.appendChild(qrwrap);
+		box.appendChild(hint);
+		box.appendChild(actions);
+		overlay.appendChild(box);
+		document.body.appendChild(overlay);
+
+		/* Закрытие: клик по затемнению и Escape */
+		overlay.addEventListener('click', function(ev) {
+			if (ev.target === overlay)
+				closeModal(overlay, onKey);
+		});
+		function onKey(ev) {
+			if (ev.key === 'Escape')
+				closeModal(overlay, onKey);
+		}
+		document.addEventListener('keydown', onKey);
+
+		/* QR-код: uqr грузится лоадером LuCI; renderSVG → строка SVG.
+		 * L.require(name) возвращает Promise (второй аргумент — служебный
+		 * массив, НЕ колбэк), поэтому .then(onOk, onErr) */
+		var qrFail = btn.getAttribute('data-qr-fail');
+		if (typeof L === 'undefined' || !L.require) {
+			qrwrap.textContent = qrFail;
+			return;
+		}
+		L.require('uqr').then(function(uqr) {
+			try {
+				var svg = uqr.renderSVG(confText, {
+					pixelSize: 4,
+					whiteColor: 'white',
+					blackColor: 'black'
+				});
+				qrwrap.innerHTML = svg;
+			} catch (e) {
+				qrwrap.textContent = qrFail;
+			}
+		}, function() {
+			qrwrap.textContent = qrFail;
+		});
+	}
+
+	function onConfClick(ev) {
+		var btn = ev.currentTarget;
+		var peer = btn.getAttribute('data-peer');
+		var url = btn.getAttribute('data-url') + '/' + encodeURIComponent(peer);
+
+		/* Временная блокировка на время запроса (защита от двойного клика);
+		 * после ответа кнопка разблокируется */
+		btn.disabled = true;
+
+		fetch(url, { credentials: 'same-origin' }).then(function(resp) {
+			if (!resp.ok)
+				throw new Error('HTTP ' + resp.status);
+			return Promise.all([resp.text(), resp.headers.get('Content-Disposition')]);
+		}).then(function(res) {
+			btn.disabled = false;
+			showConfModal(btn, peer, res[0], res[1]);
+		}).catch(function() {
+			btn.disabled = false;
+			window.alert(btn.getAttribute('data-error'));
+		});
+	}
+
+	/* let — собственная привязка btn для слушателей каждой кнопки */
+	var buttons = document.querySelectorAll('.wg-conf-btn');
+	for (let i = 0; i < buttons.length; i++) {
+		let btn = buttons[i];
+		if (btn.getAttribute('data-wired'))
+			continue;
+		btn.setAttribute('data-wired', '1');
+
+		/* Dirty-tracking нет: список пиров вне форм ввода (поля пира — на
+		 * отдельной странице), .conf всегда соответствует сохранённой
+		 * конфигурации — кнопка активна всегда (см. комментарий шапки) */
+
+		btn.addEventListener('click', onConfClick);
+	}
+})();
+</script>

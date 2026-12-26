@@ -1,10 +1,19 @@
--- Страница правки интерфейса WireGuard (задача 007, шаг 2).
+-- Страница правки интерфейса WireGuard (задача 007, шаг 2; задача 012, шаг 3).
 -- Данные — штатный UCI /etc/config/network (protocol wireguard).
 -- Имя интерфейса передаётся сегментом пути URL (edit/<sid>): action форм CBI
 -- (REQUEST_URI) строится из пути и не сохраняет query-строку, поэтому sid
--- в query терялся бы при любом POST (добавление пира, сохранение).
+-- в query терялся бы при любом POST (сохранение).
 -- Применение: commit_handler сам коммитит network/firewall и перезапускает
 -- интерфейс (ifdown + ifup; ifup внутри делает network reload).
+-- Задача 012, шаг 3: инлайн-формы пиров заменены табличным списком
+-- (Table-секция, образец — главная страница model/cbi/wireguard.lua):
+-- колонки Name / Description / Tunnel address / Client routes / State /
+-- Download .conf / Deletion + штатная кнопка Edit (extedit); создание пира —
+-- на отдельной странице edit/<iface>/newpeer (кнопка «Создать пира» в
+-- description секции); удаление — raw-сабмит cbi.rts.network.<peer> из
+-- строки таблицы (переиспользует Delete-ветку m.parse); модалка .conf —
+-- шаблон wireguard-edit/confmodal.htm, подключается обёрткой
+-- wireguard-edit/map.htm (m.template).
 
 local uci        = require("luci.model.uci").cursor()
 local http       = require("luci.http")
@@ -21,6 +30,8 @@ local sid = (type(req_args) == "table" and req_args[1])
 -- Задача 012, шаг 1: общий хелпер определений полей пира (поля, валидаторы
 -- ключей, выдача tunnel-адреса). Подключается обычным require: среда cbi.load
 -- имеет фолбэк __index на _G, где доступен require (см. комментарии в хелпере).
+-- На этой странице используется только wg_key_validator (приватный ключ
+-- интерфейса); поля пира и выдача адреса — на странице правки/создания пира.
 local peer_helper = require("luci.model.cbi.wireguard-peer")
 
 -- Ветвление edit/<iface>/<peer> (задача 012, шаг 1): хвост URL у leaf-записи
@@ -45,6 +56,11 @@ if peer then
 end
 
 local m = Map("network", translate("WireGuard interface"))
+
+-- Обёртка штатного шаблона карты (задача 012, шаг 3): view/wireguard-edit/map.htm
+-- рендерит cbi/map и добавляет модалку конфигурации пира
+-- (view/wireguard-edit/confmodal.htm — CSS и JS кнопки «Download .conf»).
+m.template = "wireguard-edit/map"
 
 -- Текущая firewall-зона, в которую входит интерфейс (nil, если не входит)
 local function iface_zone()
@@ -71,39 +87,19 @@ if not sid:match("^[a-zA-Z0-9_]+$")
 	return m
 end
 
--- Точечный CSS страницы (п.7 и подгонка пп.2/3 задачи 010). Рендерится
--- как сырой HTML в .cbi-map-descr (view/cbi/map.htm); scope — #cbi-network
--- (id карты в cbi/map.htm), поэтому правки действуют только на этой странице.
+-- Точечный CSS страницы (п.7 и подгонка пп.2/3 задачи 010; задача 012, шаг 3 —
+-- сокращён: стили инлайн-блоков пиров .wg-peer-del/.wg-peer-actions/
+-- .wg-create-* и модалки .wg-conf-* удалены/перенесены). Рендерится как сырой
+-- HTML в .cbi-map-descr (view/cbi/map.htm); scope — #cbi-network (id карты в
+-- cbi/map.htm), поэтому правки действуют только на этой странице.
 --   * <br /> перед подсказкой (выводит cbi/full_valuefooter.htm) убирается,
 --     верхний отступ подсказки обнуляется — подсказки под чекбоксами
 --     остаются вплотную к полям;
 --   * подсказки текстовых/парольных полей и комбобоксов (select): margin-top
 --     4px — небольшой зазор, чтобы подсказка не прилипала к полю;
 --   * подсказка интерфейсного «Публичный ключ» (DummyValue — значение
---     рисуется как простой текст, видимого поля нет): тот же зазор 4px;
---   * .wg-peer-del — блок кнопки Delete внизу блока пира (после его полей),
---     выровнен по левому краю колонки полей: начало кнопки Delete по X
---     совпадает с текстбоксом (padding-left 200px = заголовок темы 180px +
---     margin-left поля 20px); при device-width ≤ 600px (мобильная раскладка —
---     блок max-device-width: 600px в mobile.css) поля на всю ширину, отступ
---     снимается — кнопка у левого края;
---   * .wg-create-sep / .wg-create-field — отделительная линия и выравнивание
---     блока создания пира в правой колонке (п.2); поле ввода «New peer»
---     не растягивается (flex:0 0 auto), а сохраняет ширину темы 210px — как
---     остальные текстовые контролы (правило input{width:210px} в cascade.css);
---     flex-wrap:wrap — на узких экранах (mobile.css задаёт полю width:100%)
---     кнопка Add переносится на следующую строку, без горизонтального
---     переполнения страницы;
---   * .wg-peer-actions — блок кнопки «Download .conf» (задача 011, шаг 3)
---     ПЕРЕД блоком Delete: та же выравнивающая колонка, что и у Delete
---     (padding-left 200px, мобильное снятие отступа); display:flex + gap —
---     на случай нескольких кнопок в блоке в будущем;
---   * .wg-conf-* — модальное окно конфигурации пира (задача 011, шаг 3):
---     оверлей position:fixed поверх страницы (z-index выше штатных модальных
---     окон LuCI), карточка с фоном/текстом темы (var(--background-color-high)/
---     var(--text-color) с фолбэками), QR на белом подкладе (контраст для
---     сканера), кнопки — штатные классы темы .btn .cbi-button. Селекторы НЕ
---     под #cbi-network: окно докладывается в body скриптом шаблона.
+--     рисуется как простой текст, видимого поля нет): тот же зазор 4px.
+-- Стили модалки .wg-conf-* перенесены в шаблон wireguard-edit/confmodal.htm.
 m.description = [[
 <style>
 #cbi-network .cbi-value-field > br{display:none}
@@ -112,25 +108,10 @@ m.description = [[
 #cbi-network .cbi-value-field:has(input[type="password"]) .cbi-value-description,
 #cbi-network .cbi-value-field:has(select) .cbi-value-description{margin-top:4px}
 #cbi-network .cbi-value[id$="-public_key"] .cbi-value-description{margin-top:4px}
-#cbi-network .wg-peer-del{text-align:left;margin-top:8px;padding-left:200px}
-@media screen and (max-device-width: 600px){#cbi-network .wg-peer-del{padding-left:0}}
-#cbi-network .wg-peer-actions{display:flex;align-items:center;gap:10px;margin-top:8px;padding-left:200px}
-@media screen and (max-device-width: 600px){#cbi-network .wg-peer-actions{padding-left:0}}
-.wg-conf-modal-overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10001}
-.wg-conf-modal{background:var(--background-color-high,#fff);color:var(--text-color,#000);border-radius:8px;padding:16px 20px;max-width:92vw;box-shadow:0 4px 24px rgba(0,0,0,.4)}
-.wg-conf-modal h3{margin:0 0 12px}
-.wg-conf-qr{background:#fff;padding:10px;text-align:center;border-radius:4px}
-.wg-conf-qr svg{width:100%;max-width:320px;height:auto}
-.wg-conf-hint{margin:12px 0}
-.wg-conf-actions{display:flex;justify-content:flex-end;gap:10px}
-#cbi-network .wg-create-sep{border-top:1px solid var(--border-color-low);margin-top:4px;padding-top:12px}
-#cbi-network .wg-create-field{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#cbi-network .wg-create-field input[type="text"]{flex:0 0 auto}
-#cbi-network .cbi-value.nowrap{white-space:normal}
 </style>
 ]]
 
--- Тип UCI-секции пира на этой странице (используется формой и обёрткой parse)
+-- Тип UCI-секции пира на этой странице (используется списком и обёрткой parse)
 local peer_type = "wireguard_" .. sid
 
 local title = translate("WireGuard interface")
@@ -142,11 +123,11 @@ m.title = title
 
 -- ==================== Валидация ключей =================
 -- wg_key_valid/wg_key_validator перенесены в общий хелпер
--- model/cbi/wireguard-peer.lua (задача 012, шаг 1): ими пользуются и
--- инлайн-форма ниже (приватный ключ интерфейса), и страница правки пира
+-- model/cbi/wireguard-peer.lua (задача 012, шаг 1): ими пользуются
+-- инлайн-поле «Приватный ключ» интерфейса ниже и страница правки пира
 -- wireguard-peer-edit.lua. Дублирования определений нет.
 
--- ==================== Параметры интерфейса ====================
+-- ==================== Параметры интерфейса =================
 
 local s_if = m:section(NamedSection, sid, "interface",
 	translate("Interface settings"),
@@ -241,39 +222,145 @@ function o_zone.write(self, section, value)
 	-- намеренно пусто: зона обрабатывается в commit_handler
 end
 
--- ==================== Пиры ====================
+-- ==================== Пиры (табличный список, задача 012, шаг 3) ==========
+-- Инлайн-формы пиров (TypedSection + wireguard-edit/tsection.htm) заменены
+-- Table-секцией по образцу списка интерфейсов (model/cbi/wireguard.lua):
+-- данные собираются вручную через uci:foreach, каждая колонка — DummyValue;
+-- кнопка Edit — штатная (extedit, view/cbi/tblsection.htm рисует её в
+-- колонке действий каждой строки); «Создать пира» — ссылка в description
+-- секции (образец — «Create interface» на главной странице); Delete —
+-- raw-сабмит cbi.rts.network.<peer> из колонки Deletion (переиспользует
+-- Delete-ветку m.parse ниже); «Download .conf» — rawhtml-кнопка + JS-модалка
+-- (view/wireguard-edit/confmodal.htm).
 
-local s_peers = m:section(TypedSection, peer_type,
-	translate("Peers"),
-	translate("Peer keys and allowed IP addresses. For each peer specify its public key and the IP addresses it will be able to reach through the tunnel."))
-s_peers.addremove = true
--- Шаблон секции пиров (задача 010, шаг 3): вёрстка блока Delete внизу пира
--- и блока создания — в work/root/usr/lib/lua/luci/view/wireguard-edit/tsection.htm
--- (копия cbi/tsection.htm с правками пп.2/3; имена полей Add/Delete
--- сохранены — их использует обёртка m.parse ниже).
-s_peers.template = "wireguard-edit/tsection"
+local conf_url = dispatcher.build_url("admin", "vpn", "wireguard", "getconf")
+local newpeer_url = dispatcher.build_url("admin", "vpn", "wireguard", "edit", sid, "newpeer")
+
+-- Снапшот данных Table-секции. ВАЖНО: диспетчер после parse перерендеривает
+-- ТУ ЖЕ карту (invoke_cbi_action → res:render()), поэтому Delete-ветка
+-- m.parse удаляет удалённого пира и из этой таблицы (peers[peer] = nil) —
+-- иначе перерендеренный список показывал бы удалённую строку.
+local peers = {}
+uci:foreach("network", peer_type, function(s)
+	-- allowed_ips/client_allowed_ips могут быть списками (uci:foreach
+	-- возвращает list-опции таблицами) — для колонки склеиваем в строку
+	local ai = s.allowed_ips
+	if type(ai) == "table" then
+		ai = table.concat(ai, " ")
+	end
+	local cr = s.client_allowed_ips
+	if type(cr) == "table" then
+		cr = table.concat(cr, " ")
+	end
+	peers[s[".name"]] = {
+		description        = s.description,
+		allowed_ips        = ai,
+		client_allowed_ips = cr,
+		disabled           = s.disabled
+	}
+end)
+
+local s_peers = m:section(Table, peers, translate("Peers"),
+	translate("Peers of this interface. The \"Edit\" button opens the peer settings; \"Download .conf\" shows the client configuration; \"Delete\" removes the peer.") ..
+	'<a class="cbi-button cbi-button-add" href="' .. newpeer_url .. '">' ..
+	translate("Create peer") .. '</a>')
+
+-- Кнопка Edit в колонке действий каждой строки → edit/<iface>/<peer>
+-- (страница правки пира, делегирование в начале файла). ВАЖНО: build_url
+-- включает сегмент sid — иначе URL был бы edit/<peer>, и модель приняла бы
+-- имя пира за имя интерфейса («Interface not found»).
+s_peers.extedit = dispatcher.build_url("admin", "vpn", "wireguard", "edit", sid) .. "/%s"
 
 -- Сортировка списка пиров (п.8 задачи 010) — только отображение: имя
--- UCI-секции и есть заголовок пира на странице (section:upper() в
--- cbi/tsection.htm). Физический порядок секций в UCI не меняется.
+-- UCI-секции и есть имя пира в колонке Name. Физический порядок секций
+-- в UCI не меняется. Table.cfgsections сортирует ключи kspairs (по байтам),
+-- поэтому сортировка переопределена по верхнему регистру — как раньше:
+-- иначе «WG0_...» (заглавная W) встанет перед «abc_...».
 local cfgsections_orig = s_peers.cfgsections
 function s_peers.cfgsections(self)
 	local sections = cfgsections_orig(self)
-	-- Без учёта регистра: заголовок пира на странице — section:upper()
-	-- (шаблон cbi/tsection.htm), поэтому и сортировать надо по верхнему
-	-- регистру, иначе «WG0_...» (заглавная W) встанет перед «abc_...».
 	table.sort(sections, function(a, b) return a:upper() < b:upper() end)
 	return sections
 end
 
--- Поля пира определяются общим хелпером define_peer_options (задача 012,
--- шаг 1, model/cbi/wireguard-peer.lua) — те же определения, что и на
--- странице правки пира wireguard-peer-edit.lua; дублирования кода нет.
--- Порядок полей и их свойства (datatype, валидаторы, дефолты, readonly,
--- инверсия Flag «disabled») — дословно как в хелпере.
-peer_helper.define_peer_options(s_peers, sid, peer_type)
+-- Колонки таблицы (порядок — дизайн-раздел plan.md)
 
--- ==================== Применение ====================
+local o_name = s_peers:option(DummyValue, "name", translate("Name"))
+function o_name.cfgvalue(self, section)
+	return section
+end
+
+s_peers:option(DummyValue, "description", translate("Description"))
+
+local o_taddr = s_peers:option(DummyValue, "allowed_ips", translate("Tunnel address"))
+function o_taddr.cfgvalue(self, section)
+	local v = self.map:get(section, "allowed_ips")
+	return (v ~= nil and v ~= "") and v or "—"
+end
+
+local o_croutes = s_peers:option(DummyValue, "client_allowed_ips", translate("Client routes"))
+function o_croutes.cfgvalue(self, section)
+	local v = self.map:get(section, "client_allowed_ips")
+	return (v ~= nil and v ~= "") and v or "—"
+end
+
+local o_state = s_peers:option(DummyValue, "state", translate("State"))
+function o_state.cfgvalue(self, section)
+	-- netifd учитывает только опцию disabled (enabled игнорируется) —
+	-- как в списке интерфейсов (model/cbi/wireguard.lua)
+	local d = self.map:get(section, "disabled")
+	return (d == "1") and translate("disabled") or translate("enabled")
+end
+
+-- Экранирование значения для вставки в HTML-атрибут (имена пиров —
+-- [a-zA-Z0-9_]+ и безопасны, но переводы строк и текст confirm содержат
+-- кавычки; gsub по & первым — иначе удвоились бы амперсанды)
+local function attr_escape(s)
+	return tostring(s)
+		:gsub("&", "&amp;")
+		:gsub("<", "&lt;")
+		:gsub(">", "&gt;")
+		:gsub('"', "&quot;")
+end
+
+-- «Download .conf»: кнопка модального окна (JS в wireguard-edit/confmodal.htm;
+-- все надписи — из data-* атрибутов, переводятся шаблоном/моделью из
+-- wireguard.ru.po). Dirty-tracking НЕ нужен: список пиров находится вне
+-- форм ввода (поля пира — на отдельной странице edit/<iface>/<peer>),
+-- .conf всегда соответствует сохранённой конфигурации — кнопка активна
+-- всегда (решение зафиксировано в report.3.md).
+local o_conf = s_peers:option(DummyValue, "conf", translate("Download .conf"))
+o_conf.rawhtml = true
+function o_conf.cfgvalue(self, section)
+	return '<button type="button" class="btn cbi-button wg-conf-btn"' ..
+		' data-peer="' .. section .. '"' ..
+		' data-url="' .. conf_url .. '"' ..
+		' data-title="' .. attr_escape(translate("Peer configuration")) .. '"' ..
+		' data-hint="' .. attr_escape(translate("Scan the QR code with your WireGuard app or download the configuration file")) .. '"' ..
+		' data-download="' .. attr_escape(translate("Download .conf")) .. '"' ..
+		' data-close="' .. attr_escape(translate("Close")) .. '"' ..
+		' data-error="' .. attr_escape(translate("Failed to load the peer configuration")) .. '"' ..
+		' data-qr-fail="' .. attr_escape(translate("QR code could not be rendered")) .. '"' ..
+		'>' .. translate("Download .conf") .. '</button>'
+end
+
+-- «Delete»: raw-сабмит в той же CBI-форме страницы (форму открывает
+-- view/cbi/header.htm) — name="cbi.rts.network.<peer>" попадает в POST,
+-- Delete-ветка m.parse ниже удаляет секцию (вариант «переиспользовать
+-- существующую ветку» из plan.md; запасной call-маршрут delpeer не
+-- понадобился). cbi_state='del-section' — как у штатной кнопки Delete
+-- в view/cbi/tblsection.htm; confirm — перед удалением.
+local o_del = s_peers:option(DummyValue, "del", translate("Deletion"))
+o_del.rawhtml = true
+function o_del.cfgvalue(self, section)
+	local msg = attr_escape(translatef("Delete peer \"%s\"?", section))
+	return '<input type="submit" name="cbi.rts.network.' .. section .. '"' ..
+		' onclick="if(!confirm(\'' .. msg .. '\')) return false; this.form.cbi_state=\'del-section\'; return true"' ..
+		' value="' .. attr_escape(translate("Delete")) .. '"' ..
+		' class="btn cbi-button cbi-button-remove" />'
+end
+
+-- ==================== Применение =================
 
 function m.commit_handler(self_map, state)
 	-- 1. Синхронизация firewall-зоны: интерфейс должен входить ровно
@@ -331,20 +418,20 @@ function m.commit_handler(self_map, state)
 	end
 end
 
--- ==================== Структурные submit'ы Add/Delete (п.4 задачи 010) ====
--- В штатном CBI и Add, и Delete отправляют форму ЦЕЛИКОМ (кнопки —
--- type="submit", плюс скрытое поле cbi.submit=1 из cbi/header.htm), поэтому
--- обычный Map.parse сохранял ВСЕ поля страницы и запускал commit_handler
+-- ==================== Структурный submit Delete (п.4 задачи 010; шаг 3) ====
+-- В штатном CBI Delete отправляет форму ЦЕЛИКОМ (кнопка — type="submit",
+-- плюс скрытое поле cbi.submit=1 из cbi/header.htm), поэтому обычный
+-- Map.parse сохранял ВСЕ поля страницы и запускал commit_handler
 -- (uci:commit + ifdown/ifup интерфейса). Здесь разбор submit'а
--- перехватывается: структурный submit выполняет только само действие над
--- списком пиров (uci add/delete + save) — без сохранения чужих полей, без
--- commit/apply, без перезапуска интерфейса и без синхронизации zone.
+-- перехватывается: структурный submit выполняет только удаление пиров
+-- (uci:delete + save) — без сохранения чужих полей, без commit/apply,
+-- без перезапуска интерфейса и без синхронизации zone.
 -- Все прочие submit'ы (Save, Save & Apply) идут через обычный полный
 -- parse → save → commit_handler, как раньше.
-
--- Выдача адреса туннеля (assign_tunnel_address) перенесена в общий хелпер
--- model/cbi/wireguard-peer.lua (задача 012, шаг 1) — вызывается ниже в
--- обработчике Add: peer_helper.assign_tunnel_address(sid, peer_type).
+-- Задача 012, шаг 3: Add-ветка удалена — создание пира переехало на
+-- отдельную страницу edit/<iface>/newpeer (модель wireguard-peer-new,
+-- SimpleForm со своим create_handler); кнопка «Создать пира» на этой
+-- странице — обычная ссылка, submit не формирует.
 
 local map_parse_orig = m.parse
 
@@ -353,9 +440,11 @@ function m.parse(self, readinput, ...)
 	   and not http.formvalue("cbi.skip") then
 		-- Delete: submit-кнопка с name попадает в POST только при нажатии,
 		-- поэтому ключи cbi.rts.network.<имя> присутствуют лишь у нажатых
-		-- кнопок Delete. Семантика formvaluetable: к префиксу добавляется
-		-- «.», ключи возвращаются без префикса (ucode
-		-- /usr/share/ucode/luci/http.uc).
+		-- кнопок Delete (в шаге 3 их рисует колонка Deletion таблицы).
+		-- Семантика formvaluetable: к префиксу добавляется «.», ключи
+		-- возвращаются без префикса (ucode /usr/share/ucode/luci/http.uc).
+		-- Ветка работает на чистом HTTP-уровне и не зависит от контекста
+		-- рендера секции (проверено харнессом t012-step3-table-test.lua).
 		local rts = http.formvaluetable("cbi.rts.network")
 		if next(rts) ~= nil then
 			local removed = false
@@ -364,6 +453,10 @@ function m.parse(self, readinput, ...)
 				local sec = uci:get_all("network", peer)
 				if type(sec) == "table" and sec[".type"] == peer_type then
 					uci:delete("network", peer)
+					-- Убираем пира из снапшота Table-секции: диспетчер
+					-- перерендеривает ту же карту, иначе удалённая строка
+					-- осталась бы в списке
+					peers[peer] = nil
 					removed = true
 				end
 			end
@@ -371,60 +464,6 @@ function m.parse(self, readinput, ...)
 				uci:save("network")
 				self.message = translate("Peer deleted")
 			end
-			self.proceed = true
-			return FORM_PROCEED
-		end
-
-		-- Add: текстовое поле имени cbi.cts.network.<тип>. (с кончающей
-		-- точкой) присутствует в каждом POST; непустое значение = введено
-		-- имя и нажата кнопка Add.
-		local name = http.formvaluetable("cbi.cts.network." .. peer_type)[""]
-		if name and name ~= "" then
-			if not name:match("^[a-zA-Z0-9_]+$") then
-				self.message = translate("Invalid peer name: only Latin letters, digits and underscore")
-				return FORM_INVALID
-			end
-			if name == "newpeer" then
-				-- Зарезервированное имя (задача 012, шаг 2): на edit/<iface>/newpeer
-				-- смаршрутизирована страница создания пира.
-				self.message = translatef("The peer name %s is reserved", name)
-				return FORM_INVALID
-			end
-			if uci:get_all("network", name) then
-				self.message = translatef("Peer with name %s already exists", name)
-				return FORM_INVALID
-			end
-			local rv = util.ubus("luci.wireguard", "generateKeyPair", {})
-			if type(rv) ~= "table" or type(rv.keys) ~= "table"
-			   or not rv.keys.priv or not rv.keys.pub then
-				self.message = translate("Failed to generate key pair")
-				return FORM_INVALID
-			end
-			local sname, serr = uci:section("network", peer_type, name)
-			if not sname then
-				self.message = translate("Failed to create peer") ..
-					(serr and (": " .. serr) or "")
-				return FORM_INVALID
-			end
-			uci:set("network", name, "public_key", rv.keys.pub)
-			uci:set("network", name, "private_key", rv.keys.priv)
-			-- Клиентские маршруты по умолчанию (задача 011): 0.0.0.0/0
-			uci:set("network", name, "client_allowed_ips", "0.0.0.0/0")
-			-- Адрес в туннеле выдаётся один раз при создании (вариант 1):
-			-- только если allowed_ips ещё не задан
-			if not uci:get("network", name, "allowed_ips") then
-				local addr, aerr = peer_helper.assign_tunnel_address(sid, peer_type)
-				if not addr then
-					-- не оставляем полуфабрикат: удаляем созданную секцию
-					uci:delete("network", name)
-					uci:save("network")
-					self.message = aerr
-					return FORM_INVALID
-				end
-				uci:set("network", name, "allowed_ips", addr)
-			end
-			uci:save("network")
-			self.message = translate("Peer added, key pair generated")
 			self.proceed = true
 			return FORM_PROCEED
 		end

@@ -293,3 +293,48 @@ msgstr "Не удалось получить конфигурацию пира"
 
 msgid "QR code could not be rendered"
 msgstr "Не удалось отобразить QR-код"
+
+msgid "Peers of this interface. The \"Edit\" button opens the peer settings; \"Download .conf\" shows the client configuration; \"Delete\" removes the peer."
+msgstr "Пир этого интерфейса. Кнопка «Изменить» открывает настройки пира, «Скачать .conf» показывает конфигурацию клиента, «Удалить» удаляет пира."
+
+msgid "Create peer"
+msgstr "Создать пира"
+
+msgid "Tunnel address"
+msgstr "Адрес в туннеле"
+
+msgid "Client routes"
+msgstr "Маршруты клиента"
+
+msgid "Delete peer \"%s\"?"
+msgstr "Удалить пира \"%s\"?"
+
+msgid "WireGuard peer"
+msgstr "Пир WireGuard"
+
+msgid "WireGuard peer with this name not found. "
+msgstr "Пир WireGuard с таким именем не найден. "
+
+msgid "Back to the interface"
+msgstr "Вернуться к интерфейсу"
+
+msgid "Peer not found"
+msgstr "Пир не найден"
+
+msgid "Peer settings"
+msgstr "Параметры пира"
+
+msgid "Peer settings of the WireGuard interface. "
+msgstr "Параметры пира интерфейса WireGuard. "
+
+msgid "Unique name of the new peer: Latin letters, digits and underscore. The name is used as the UCI section name and in URLs."
+msgstr "Уникальное имя нового пира: латинские буквы, цифры и подчёркивание. Имя используется как имя UCI-секции и в URL."
+
+msgid "The peer name %s is reserved"
+msgstr "Имя пира %s зарезервировано"
+
+msgid "Peer keys and allowed IP addresses."
+msgstr "Ключи пира и разрешённые IP-адреса."
+
+msgid "Private key is required when the public key is specified"
+msgstr "Приватный ключ обязателен, если указан публичный ключ"

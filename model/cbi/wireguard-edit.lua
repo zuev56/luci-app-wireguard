@@ -35,6 +35,12 @@ local peer_helper = require("luci.model.cbi.wireguard-peer")
 -- добавляется в эту же цепочку одним elif без перестройки.
 local peer = (type(req_args) == "table" and req_args[2]) or nil
 if peer then
+	if peer == "newpeer" then
+		-- Зарезервированное имя «newpeer» — страница создания пира
+		-- (задача 012, шаг 2). ДО делегирования peer-edit: иначе поиск
+		-- несуществующего пира «newpeer» дал бы «Peer not found».
+		return require("luci.model.cbi.wireguard-peer-new")(sid)
+	end
 	return require("luci.model.cbi.wireguard-peer-edit")(sid, peer)
 end
 
@@ -376,6 +382,12 @@ function m.parse(self, readinput, ...)
 		if name and name ~= "" then
 			if not name:match("^[a-zA-Z0-9_]+$") then
 				self.message = translate("Invalid peer name: only Latin letters, digits and underscore")
+				return FORM_INVALID
+			end
+			if name == "newpeer" then
+				-- Зарезервированное имя (задача 012, шаг 2): на edit/<iface>/newpeer
+				-- смаршрутизирована страница создания пира.
+				self.message = translatef("The peer name %s is reserved", name)
 				return FORM_INVALID
 			end
 			if uci:get_all("network", name) then

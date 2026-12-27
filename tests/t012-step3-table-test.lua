@@ -51,8 +51,8 @@ end
 local FORM_PROCEED, FORM_INVALID, FORM_VALID, FORM_CHANGED = 0, -1, 1, 2
 
 -- Задача 015, шаг 3А: буфер вывода объявлен ДО подстановки HTTP-окружения —
--- заглушка L.http.write ниже захватывает в него напрямую (модель пишет
--- через http.write: блок .cbi-section-create и Delete-кнопки строк).
+-- в него захватывается всё (шаблоны через _G.write, модель через
+-- require("luci.http").write → L.print, см. заглушку L.print ниже).
 local out = {}
 
 -- ===== Подстановка HTTP-окружения (luci.http → L.http) =====
@@ -77,10 +77,10 @@ _G.L.http = {
 	getenv = function(self, name) return nil end,
 	content = function(self) return "" end,
 	prepare_content = function(self, mime) end,
-	-- Задача 015, шаг 3А: http.write перехватывается в out — модель пишет
-	-- через http.write напрямую (блок .cbi-section-create «Создать пира»
-	-- и Delete-кнопки строк, обёртка o_del:render); без перехвата эти
-	-- фрагменты не попали бы в html харнесса.
+	-- Задача 015, шаг 3А: http.write перехватывается в out — код, вызывающий
+	-- L.http.write напрямую, захватывается в html харнесса. (Модель шага 3А
+	-- пишет через require("luci.http").write → L.print — см. заглушку
+	-- _G.L.print ниже; обе ветки попадают в один буфер out.)
 	write = function(self, s) out[#out + 1] = tostring(s) end,
 	status = function(self, c, m) end,
 	redirect = function(self, u) end,
@@ -123,6 +123,16 @@ _G.L.media = "bootstrap"
 -- Захват вывода шаблонов: скомпилированный шаблон вызывает глобальную
 -- write(); окружение шаблона резолвит её как _G[key] or L[key] (template.lua).
 _G.write = function(s) out[#out + 1] = tostring(s) end
+
+-- Задача 015, шаг 3Б: UI шага 3А (модель wireguard-edit.lua) пишет HTML
+-- через require("luci.http").write (блок .cbi-section-create и Delete-
+-- кнопки). В прошивке luci.http — обёртка: почти все функции делегируют
+-- в L.http:xxx, НО write() вызывает L.print(content) (http.lua:68). Без
+-- L.print рендер падал с «attempt to call field 'print' (a nil value)» —
+-- падение вызвано исключительно новой markup-записью через http.write,
+-- логика не менялась. В боевой среде L.print определяет рантайм
+-- (luci-lua-runtime); здесь — захват в тот же буфер out (как _G.write).
+_G.L.print = function(s) out[#out + 1] = tostring(s) end
 
 -- ===== Записывающие заглушки (ДО загрузки моделей) =====
 -- cursor() возвращает таблицу модуля _M, поэтому подмена полей модуля

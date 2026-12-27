@@ -386,8 +386,13 @@ do
 	check("R1: колонка Tunnel address/Адрес в туннеле", hdr("Адрес в туннеле", "Tunnel address"))
 	check("R1: колонка Client routes/Маршруты клиента", hdr("Маршруты клиента", "Client routes"))
 	check("R1: колонка State/Состояние", hdr("Состояние", "State"))
-	check("R1: колонка Download .conf/Скачать .conf", hdr("Скачать .conf", "Download .conf"))
-	check("R1: колонка Deletion/Удаление", hdr("Удаление", "Deletion"))
+	-- Задача 016, шаг 2: колонки действий (conf/del) рендерят пустой th
+	-- (title обнулён, как в эталонных таблицах LuCI 25.12); надписи —
+	-- только на самих кнопках.
+	check("R1: колонки действий — пустые th (без подписей Download .conf/Deletion)",
+		count(titles, "Скачать .conf") + count(titles, "Download .conf") == 0
+		and count(titles, "Удаление") + count(titles, "Deletion") == 0,
+		titles:match("[^<>]*</tr>") or titles)
 end
 
 -- Кнопка Edit (extedit): location.href → edit/wg0/<peer>.

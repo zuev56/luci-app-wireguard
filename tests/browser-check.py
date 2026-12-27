@@ -268,8 +268,10 @@ with sync_playwright() as p:
     elabel = ebtn.inner_text().strip() if ebtn.count() else ''
     check('EN-локаль — надпись кнопки «Download .conf»', elabel == 'Download .conf', elabel)
     eheads = ep.evaluate("""() => [...document.querySelectorAll('th')].map(e => e.textContent.trim())""")
-    check('EN-локаль — заголовки колонок на английском',
-          'Download .conf' in eheads and 'Deletion' in eheads)
+    # Задача 016, шаг 2: заголовки колонок действий пусты (title обнулён,
+    # как в эталоне LuCI 25.12); надпись — на самой кнопке (проверка выше).
+    check('EN-локаль — заголовки колонок действий пустые (эталон)',
+          'Download .conf' not in eheads and 'Deletion' not in eheads, eheads)
     ectx.close()
 
     check('Ошибок консоли нет', len(console_errors) == 0, f'ошибок: {len(console_errors)}')

@@ -37,13 +37,18 @@
 -- инклудирован повторно) — атрибут data-wired на кнопке.
 %>
 <style>
+/* Задача 015, шаг 3А: оформление .wg-conf-* приведено к стандартной
+ * стилистике LuCI 25.12 (cascade.css, класс .modal): border-radius 3px,
+ * рамка var(--border-color-low), тень var(--background-color-low),
+ * отступы в em. Классы и структура DOM не менялись (их создаёт JS ниже —
+ * поведение модалки заморожено). */
 .wg-conf-modal-overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10001}
-.wg-conf-modal{background:var(--background-color-high,#fff);color:var(--text-color,#000);border-radius:8px;padding:16px 20px;max-width:92vw;box-shadow:0 4px 24px rgba(0,0,0,.4)}
-.wg-conf-modal h3{margin:0 0 12px}
-.wg-conf-qr{background:#fff;padding:10px;text-align:center;border-radius:4px}
+.wg-conf-modal{background:var(--background-color-high,#fff);color:var(--text-color,#000);border:1px solid var(--border-color-low,rgba(0,0,0,.15));border-radius:3px;padding:1em;max-width:92vw;box-shadow:0 0 3px var(--background-color-low,rgba(0,0,0,.15)),0 4px 24px rgba(0,0,0,.4)}
+.wg-conf-modal h3{margin:0 0 .5em}
+.wg-conf-qr{background:#fff;padding:10px;text-align:center;border-radius:3px}
 .wg-conf-qr svg{width:100%;max-width:320px;height:auto}
-.wg-conf-hint{margin:12px 0}
-.wg-conf-actions{display:flex;justify-content:flex-end;gap:10px}
+.wg-conf-hint{margin:.5em 0;color:var(--text-color-medium,#555)}
+.wg-conf-actions{display:flex;justify-content:flex-end;gap:.5em}
 </style>
 <script>
 (function() {

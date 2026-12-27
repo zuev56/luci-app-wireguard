@@ -1,10 +1,54 @@
 <%
--- Шаблон страницы правки интерфейса WireGuard (задача 012, шаг 3).
+-- Шаблон страницы правки интерфейса WireGuard (задача 012, шаг 3; задача 015,
+-- шаг 3А — UI приведён к эталону LuCI 25.12).
 -- Обёртка штатного cbi/map: после содержимого карты подключает модалку
 -- конфигурации пира (wireguard-edit/confmodal.htm — CSS и JS кнопки
--- «Download .conf»). Подключается через m.template в
--- model/cbi/wireguard-edit.lua. Scope (self, readable, messages, ...)
--- пробрасывается инклудом без изменений.
+-- «Download .conf») и рендерит эталонный блок page-actions (дефект A3-1;
+-- штатные кнопки футера подавлены m.pageaction=false в модели).
+-- Подключается через m.template в model/cbi/wireguard-edit.lua.
+-- Scope (self, readable, messages, ...) пробрасывается инклудом без изменений.
 %>
+<style>
+/* Задача 015, шаг 3А (дефект A3-2): мобильный layout — у password-полей
+ * штатный cbi/full_valueheader.htm проставляет класс nowrap
+ * (.nowrap:not(span){white-space:nowrap} в cascade.css), и длинное описание
+ * наследует nowrap, растягивая строку (~753px, горизонтальный скролл при
+ * viewport 390px). Класс снять нельзя (ставит штатный шаблон) — прямое
+ * правило white-space:normal для описания внутри .cbi-value.nowrap
+ * перебивает наследование (наследие всегда проигрывает прямому правилу). */
+#cbi-network .cbi-value.nowrap .cbi-value-description{white-space:normal}
+</style>
 <%+cbi/map%>
+<%
+-- Задача 015, шаг 3А (дефект A3-1): эталонный блок page-actions LuCI 25.12
+-- (образец DOM — dhcp-страница, work/reference/ref-dhcp.html задачи 015)
+-- вместо штатного view/cbi/footer.htm: дропдаун «Сохранить и применить»
+-- (.important, привязывается автоматически: cbi_init → cbi_dropdown_init
+-- биндит любой статический .cbi-dropdown) + <button> Save/Reset.
+-- Семантика не меняется: обе опции дропдауна вызывают
+-- cbi_submit(this,'cbi.apply') → штатная ветка commit+apply ядра
+-- (luci.http.formvalue("cbi.apply") в cbi.lua); старого CBI нет
+-- клиентской валидации, которая пропускалась бы, поэтому «Применить без
+-- проверки» ведёт себя идентично «Сохранить и применить» — сервер
+-- валидирует в ветке commit. Save — submit формы без cbi.apply;
+-- Reset — location.href на текущую страницу (REQUEST_URI — спец-ключ
+-- scope шаблона, luci/template.lua; тот же механизм, что в footer.htm).
+-- Блок рендерится ВНУТРИ CBI-формы: cbi/header.htm открывает форму до
+-- рендера шаблона, footer.htm закрывает позже.
+-- Инлайн-onclick срабатывает раньше обработчиков виджета;
+-- event.stopPropagation() не даёт виджету открыть дропдаун при выборе
+-- опции. Ограничение: на Enter виджет дропдауна вызывает toggleItem +
+-- closeDropdown (НЕ click), поэтому инлайн-onclick на Enter не сработает —
+-- выбор мышью работает полностью.
+%>
+<div class="cbi-page-actions">
+	<div class="cbi-dropdown btn cbi-button cbi-button-apply important" tabindex="0">
+		<ul tabindex="-1">
+			<li data-value="0" onclick="event.stopPropagation();cbi_submit(this,'cbi.apply')"><%:Save & Apply%></li>
+			<li data-value="1" onclick="event.stopPropagation();cbi_submit(this,'cbi.apply')"><%:Apply unchecked%></li>
+		</ul>
+	</div>
+	<button type="submit" class="cbi-button cbi-button-save"><%:Save%></button>
+	<button type="button" class="cbi-button cbi-button-reset" onclick="location.href='<%=REQUEST_URI%>'"><%:Reset%></button>
+</div>
 <%+wireguard-edit/confmodal%>

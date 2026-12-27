@@ -11,6 +11,11 @@
 --     wireguard-edit/confmodal.htm; отсутствие старого инлайн-блока
 --     (Add-ветка, cbi.cts., tsection, мёртвый CSS); рендер ничего
 --     не записывает;
+--   * (задача 015, шаг 3А) проверки обновлены под новый UI (логика та же):
+--     m.pageaction=false + эмулированный эталонный блок .cbi-page-actions
+--     в map.htm (A3-1), CSS nowrap-фикс A3-2, отсутствие инлайн-CSS
+--     в m.description (A3-3), «Создать пира» — блок .cbi-section-create
+--     под таблицей, Delete — эталонный <button> в td.cbi-section-actions;
 --   * D1: Delete через parse — структурный submit cbi.rts.network.<peer>:
 --     uci:delete + uci:save, БЕЗ commit/sys.call/set; пир удаляется из
 --     снапшота Table-секции; перерендер той же карты (как делает
@@ -45,6 +50,11 @@ end
 
 local FORM_PROCEED, FORM_INVALID, FORM_VALID, FORM_CHANGED = 0, -1, 1, 2
 
+-- Задача 015, шаг 3А: буфер вывода объявлен ДО подстановки HTTP-окружения —
+-- заглушка L.http.write ниже захватывает в него напрямую (модель пишет
+-- через http.write: блок .cbi-section-create и Delete-кнопки строк).
+local out = {}
+
 -- ===== Подстановка HTTP-окружения (luci.http → L.http) =====
 -- Семантика заглушек — как в http.uc: formvalue(name) — posts[name] как
 -- есть; formvaluetable(pref) — к префиксу добавляется «.», ключи БЕЗ
@@ -67,7 +77,11 @@ _G.L.http = {
 	getenv = function(self, name) return nil end,
 	content = function(self) return "" end,
 	prepare_content = function(self, mime) end,
-	write = function(self, s) end,
+	-- Задача 015, шаг 3А: http.write перехватывается в out — модель пишет
+	-- через http.write напрямую (блок .cbi-section-create «Создать пира»
+	-- и Delete-кнопки строк, обёртка o_del:render); без перехвата эти
+	-- фрагменты не попали бы в html харнесса.
+	write = function(self, s) out[#out + 1] = tostring(s) end,
 	status = function(self, c, m) end,
 	redirect = function(self, u) end,
 	close = function(self) end,
@@ -81,6 +95,12 @@ local disp_stub = {
 		request = { "admin", "vpn", "wireguard", "edit", "wg0" },
 		requestargs = { "wg0" },
 		request_path = { "admin", "vpn", "wireguard", "edit", "wg0" },
+		-- Задача 015, шаг 3А: реальный dispatcher (luci-lua-runtime) даёт
+		-- context.requestpath как алиас L.ctx.request_path (metatable);
+		-- шаблон map.htm использует <%=REQUEST_URI%> (template.lua:
+		-- disp.build_url(unpack(disp.context.requestpath))) — без алиаса
+		-- рендер падал бы на unpack(nil).
+		requestpath = { "admin", "vpn", "wireguard", "edit", "wg0" },
 		path = "admin/vpn/wireguard/edit/wg0"
 	},
 	build_url = function(...)
@@ -102,7 +122,6 @@ _G.L.media = "bootstrap"
 
 -- Захват вывода шаблонов: скомпилированный шаблон вызывает глобальную
 -- write(); окружение шаблона резолвит её как _G[key] or L[key] (template.lua).
-local out = {}
 _G.write = function(s) out[#out + 1] = tostring(s) end
 
 -- ===== Записывающие заглушки (ДО загрузки моделей) =====
@@ -275,12 +294,16 @@ check("R1: extedit = <edit-url>/%s (кнопка Edit)",
 	and s_peers.extedit:sub(-3) == "/%s", tostring(s_peers and s_peers.extedit))
 check("R1: колонок — 7 (Name..Deletion)",
 	s_peers and #s_peers.children == 7, tostring(s_peers and #s_peers.children))
-check("R1: description секции — ссылка «Создать пира»",
-	s_peers and type(s_peers.description) == "string"
-	and s_peers.description:find("cbi-button-add", 1, true) ~= nil
-	and s_peers.description:find(NEWPEER_URL, 1, true) ~= nil)
-check("R1: m.description содержит <style> (точечный CSS страницы)",
-	type(m.description) == "string" and m.description:find("<style>", 1, true) ~= nil)
+-- Задача 015, шаг 3А: ссылка «Создать пира» перенесена из description
+-- секции в эталонный блок .cbi-section-create под таблицей; инлайн-CSS
+-- в m.description удалён (дефект A3-3); page-actions подавлены (A3-1).
+check("R1: description секции — без ссылки «Создать пира» (перенесена под таблицу)",
+	s_peers and not (type(s_peers.description) == "string"
+	and s_peers.description:find("cbi-button-add", 1, true)))
+check("R1: m.description — без <style> (A3-3)",
+	not (type(m.description) == "string" and m.description:find("<style>", 1, true)))
+check("R1: m.pageaction = false (A3-1: кнопки футера подавлены)",
+	m.pageaction == false, tostring(m.pageaction))
 
 -- Сортировка cfgsections: без учёта регистра (переопределение в модели).
 local sorted_expected = {}
@@ -370,12 +393,16 @@ do
 	check("R1: Edit → location.href edit/wg0/<peer> — все", ok)
 end
 
--- «Создать пира»: ссылка в description секции (рендерится сырым HTML).
-check("R1: ссылка «Создать пира» — cbi-button-add + href newpeer",
-	html:find("cbi-button-add", 1, true) ~= nil
-	and html:find(NEWPEER_URL, 1, true) ~= nil)
-check("R1: подпись «Создать пира»/«Create peer» — 1",
-	count(html, "Создать пира") + count(html, "Create peer") == 1,
+-- «Создать пира» (задача 015, шаг 3А): эталонный блок .cbi-section-create
+-- под таблицей — <button type="button" class="cbi-button cbi-button-add">
+-- с переходом location.href → edit/wg0/newpeer. Метка встречается 2 раза:
+-- title + текст кнопки (как в model/cbi/wireguard.lua и эталонном dhcp).
+check("R1: блок «Создать пира» — cbi-section-create + button + newpeer",
+	html:find("cbi-section-create", 1, true) ~= nil
+	and html:find("cbi-button-add", 1, true) ~= nil
+	and html:find("location.href='" .. NEWPEER_URL .. "'", 1, true) ~= nil)
+check("R1: подпись «Создать пира»/«Create peer» — 2 (title + текст кнопки)",
+	count(html, "Создать пира") + count(html, "Create peer") == 2,
 	count(html, "Создать пира") + count(html, "Create peer"))
 
 -- Delete: raw-сабмит из колонки Deletion.
@@ -385,13 +412,14 @@ check("R1: Delete-сабмитов cbi.rts.network.<peer> — N",
 check("R1: submit cbi_state='del-section' — N",
 	count(html, "cbi_state='del-section'") == N_PEERS,
 	count(html, "cbi_state='del-section'"))
-	-- ВАЖНО: dvalue.htm рендерит rawhtml-значение ДВАЖДЫ — сам HTML и
-	-- скрытый <input> с pcdata-копией (экранированная, для formvalue).
-	-- Считаем только настоящие кнопки: маркер с реальными кавычкой/пробелом
-	-- (экранированная копия содержит cbi-button-remove&#34;).
+	-- Задача 015, шаг 3А: Delete — эталонный <button> внутри
+	-- <td class="td cbi-section-table-cell nowrap cbi-section-actions">
+	-- (переопределён option:render вместо rawhtml) — двойной скрытой
+	-- копии значения (cbi/dvalue.htm) больше нет; маркер — закрывающая
+	-- кавычка класса <button>.
 	check("R1: кнопок cbi-button-remove — N",
-		count(html, 'cbi-button-remove" />') == N_PEERS,
-		count(html, 'cbi-button-remove" />'))
+		count(html, 'cbi-button-remove">') == N_PEERS,
+		count(html, 'cbi-button-remove">'))
 
 -- «Download .conf»: кнопки + модалка.
 check("R1: кнопок wg-conf-btn (data-peer) — N",
@@ -410,14 +438,16 @@ check("R1: модалка confmodal подключена (CSS+JS)",
 
 -- Старая разметка отсутствует.
 check("R1: нет cbi.cts. (блок Add)", count(html, "cbi.cts.") == 0, count(html, "cbi.cts."))
-check("R1: нет cbi-section-create", count(html, "cbi-section-create") == 0,
-	count(html, "cbi-section-create"))
 check("R1: нет add-section submit", count(html, "cbi_state='add-section'") == 0)
 check("R1: нет «секция пуста»", count(html, "This section contains no values yet") == 0
 	and count(html, "table-row placeholder") == 0)
-check("R1: нет мёртвого CSS (.wg-peer-del/.wg-peer-actions/.wg-create-/.cbi-value.nowrap)",
+-- Задача 015, шаг 3А: из списка мёртвого CSS убран .cbi-value.nowrap —
+-- map.htm теперь содержит единственный живой селектор
+-- «#cbi-network .cbi-value.nowrap .cbi-value-description{white-space:normal}»
+-- (мобильный nowrap-фикс, дефект A3-2).
+check("R1: нет мёртвого CSS (.wg-peer-del/.wg-peer-actions/.wg-create-)",
 	count(html, ".wg-peer-del") == 0 and count(html, ".wg-peer-actions") == 0
-	and count(html, ".wg-create-") == 0 and count(html, ".cbi-value.nowrap") == 0)
+	and count(html, ".wg-create-") == 0)
 check("R1: поля интерфейса отрисованы (cbid.network.wg0.*)",
 	count(html, "cbid.network.wg0.") > 0, count(html, "cbid.network.wg0."))
 check("R1: описание секции пиров отрисовано (cbi-section-descr)",

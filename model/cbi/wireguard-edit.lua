@@ -14,6 +14,12 @@
 -- строки таблицы (переиспользует Delete-ветку m.parse); модалка .conf —
 -- шаблон wireguard-edit/confmodal.htm, подключается обёрткой
 -- wireguard-edit/map.htm (m.template).
+-- Задача 015, шаг 3А: UI страницы приведён к эталону LuCI 25.12 (дефекты
+-- аудита A3-1/A3-2/A3-3): page-actions — эмулированный эталонный блок
+-- .cbi-page-actions в шаблоне map.htm (m.pageaction=false); инлайн-CSS
+-- описания карты удалён; «Создать пира» — эталонный блок .cbi-section-create
+-- под таблицей; Delete-кнопки строк — эталонные <button> внутри
+-- td.cbi-section-actions; мобильный nowrap-фикс — точечный CSS в map.htm.
 
 local uci        = require("luci.model.uci").cursor()
 local http       = require("luci.http")
@@ -57,10 +63,16 @@ end
 
 local m = Map("network", translate("WireGuard interface"))
 
--- Обёртка штатного шаблона карты (задача 012, шаг 3): view/wireguard-edit/map.htm
--- рендерит cbi/map и добавляет модалку конфигурации пира
--- (view/wireguard-edit/confmodal.htm — CSS и JS кнопки «Download .conf»).
-m.template = "wireguard-edit/map"
+-- Задача 015, шаг 3А (дефект A3-1): подавить штатные page-actions футера —
+-- view/cbi/footer.htm рисует устаревшие <input>-кнопки; эталонный блок
+-- LuCI 25.12 (.cbi-page-actions: дропдаун «Сохранить и применить»
+-- .important + <button> Save/Reset) эмулируется в шаблоне map.htm
+-- (dispatcher.lua: pageaction == false отключает кнопки футера).
+-- Семантика не меняется: дропдаун → cbi_submit(this,'cbi.apply') → штатная
+-- ветка commit+apply ядра (cbi.lua); Save → submit формы без cbi.apply;
+-- Reset → location.href на текущую страницу (тот же механизм, что
+-- location.href='<%=REQUEST_URI%>' в footer.htm).
+m.pageaction = false
 
 -- Текущая firewall-зона, в которую входит интерфейс (nil, если не входит)
 local function iface_zone()
@@ -87,29 +99,22 @@ if not sid:match("^[a-zA-Z0-9_]+$")
 	return m
 end
 
--- Точечный CSS страницы (п.7 и подгонка пп.2/3 задачи 010; задача 012, шаг 3 —
--- сокращён: стили инлайн-блоков пиров .wg-peer-del/.wg-peer-actions/
--- .wg-create-* и модалки .wg-conf-* удалены/перенесены). Рендерится как сырой
--- HTML в .cbi-map-descr (view/cbi/map.htm); scope — #cbi-network (id карты в
--- cbi/map.htm), поэтому правки действуют только на этой странице.
---   * <br /> перед подсказкой (выводит cbi/full_valuefooter.htm) убирается,
---     верхний отступ подсказки обнуляется — подсказки под чекбоксами
---     остаются вплотную к полям;
---   * подсказки текстовых/парольных полей и комбобоксов (select): margin-top
---     4px — небольшой зазор, чтобы подсказка не прилипала к полю;
---   * подсказка интерфейсного «Публичный ключ» (DummyValue — значение
---     рисуется как простой текст, видимого поля нет): тот же зазор 4px.
--- Стили модалки .wg-conf-* перенесены в шаблон wireguard-edit/confmodal.htm.
-m.description = [[
-<style>
-#cbi-network .cbi-value-field > br{display:none}
-#cbi-network .cbi-value-description{margin-top:0}
-#cbi-network .cbi-value-field:has(input[type="text"]) .cbi-value-description,
-#cbi-network .cbi-value-field:has(input[type="password"]) .cbi-value-description,
-#cbi-network .cbi-value-field:has(select) .cbi-value-description{margin-top:4px}
-#cbi-network .cbi-value[id$="-public_key"] .cbi-value-description{margin-top:4px}
-</style>
-]]
+-- Обёртка штатного шаблона карты (задача 012, шаг 3): view/wireguard-edit/map.htm
+-- рендерит cbi/map, добавляет модалку конфигурации пира
+-- (view/wireguard-edit/confmodal.htm — CSS и JS кнопки «Download .conf») и
+-- эмулированные эталонные page-actions (задача 015, шаг 3А, дефект A3-1).
+-- Присваивается ПОСЛЕ раннего возврата: страница ошибки «Interface not found»
+-- остаётся на штатном шаблоне cbi/map с pageaction=false — без модалки и без
+-- эмулированных кнопок.
+m.template = "wireguard-edit/map"
+
+-- Задача 015, шаг 3А (дефект A3-3): инлайн-блок <style> с переопределениями
+-- отступов подсказок (наследие задач 010–012) удалён — страница использует
+-- эталонные значения cascade.css: .cbi-value-description{margin:.25em 0 0 1.25em}
+-- и штатный <br /> из cbi/full_valuefooter.htm. Мобильный nowrap-фикс
+-- (дефект A3-2) — точечный CSS в шаблоне map.htm (класс nowrap проставляется
+-- штатным cbi/full_valueheader.htm для password-полей, снять его нельзя —
+-- только перенаправить white-space для описания).
 
 -- Тип UCI-секции пира на этой странице (используется списком и обёрткой parse)
 local peer_type = "wireguard_" .. sid
@@ -227,10 +232,11 @@ end
 -- Table-секцией по образцу списка интерфейсов (model/cbi/wireguard.lua):
 -- данные собираются вручную через uci:foreach, каждая колонка — DummyValue;
 -- кнопка Edit — штатная (extedit, view/cbi/tblsection.htm рисует её в
--- колонке действий каждой строки); «Создать пира» — ссылка в description
--- секции (образец — «Create interface» на главной странице); Delete —
--- raw-сабмит cbi.rts.network.<peer> из колонки Deletion (переиспользует
--- Delete-ветку m.parse ниже); «Download .conf» — rawhtml-кнопка + JS-модалка
+-- колонке действий каждой строки); «Создать пира» — эталонный блок
+-- .cbi-section-create под таблицей (задача 015, шаг 3А; образец —
+-- «Create interface» на главной странице); Delete — raw-сабмит
+-- cbi.rts.network.<peer> из колонки Deletion (переиспользует Delete-ветку
+-- m.parse ниже); «Download .conf» — rawhtml-кнопка + JS-модалка
 -- (view/wireguard-edit/confmodal.htm).
 
 local conf_url = dispatcher.build_url("admin", "vpn", "wireguard", "getconf")
@@ -260,16 +266,34 @@ uci:foreach("network", peer_type, function(s)
 	}
 end)
 
+-- Задача 015, шаг 3А: ссылка «Создать пира» из description убрана —
+-- вместо неё эталонный блок .cbi-section-create под таблицей (обёртка
+-- render секции ниже).
 local s_peers = m:section(Table, peers, translate("Peers"),
-	translate("Peers of this interface. The \"Edit\" button opens the peer settings; \"Download .conf\" shows the client configuration; \"Delete\" removes the peer.") ..
-	'<a class="cbi-button cbi-button-add" href="' .. newpeer_url .. '">' ..
-	translate("Create peer") .. '</a>')
+	translate("Peers of this interface. The \"Edit\" button opens the peer settings; \"Download .conf\" shows the client configuration; \"Delete\" removes the peer."))
 
 -- Кнопка Edit в колонке действий каждой строки → edit/<iface>/<peer>
 -- (страница правки пира, делегирование в начале файла). ВАЖНО: build_url
 -- включает сегмент sid — иначе URL был бы edit/<peer>, и модель приняла бы
 -- имя пира за имя интерфейса («Interface not found»).
 s_peers.extedit = dispatcher.build_url("admin", "vpn", "wireguard", "edit", sid) .. "/%s"
+
+-- Кнопка «Создать пира» (задача 015, шаг 3А): эталонный блок
+-- .cbi-section-create под таблицей — тот же паттерн, что у списка
+-- интерфейсов (model/cbi/wireguard.lua): блок дописывается обёрткой вокруг
+-- render секции, сразу за закрывающим </div> секции, внутри .cbi-map
+-- (CSS-правила .cbi-section-create классозависимы, от родителя не зависят).
+-- URL и метка — те же, что у прежней ссылки в description секции.
+-- type="button": страница обёрнута в CBI-форму, <button> без типа
+-- отправил бы её; переход — location.href (submit не формирует).
+local s_peers_orig_render = s_peers.render
+s_peers.render = function(self, ...)
+	s_peers_orig_render(self, ...)
+	http.write('<div class="cbi-section-create cbi-tblsection-create">' ..
+		'<button type="button" class="cbi-button cbi-button-add" title="' ..
+		translate("Create peer") .. '" onclick="location.href=\'' ..
+		newpeer_url .. '\'">' .. translate("Create peer") .. '</button></div>')
+end
 
 -- Сортировка списка пиров (п.8 задачи 010) — только отображение: имя
 -- UCI-секции и есть имя пира в колонке Name. Физический порядок секций
@@ -345,19 +369,31 @@ function o_conf.cfgvalue(self, section)
 end
 
 -- «Delete»: raw-сабмит в той же CBI-форме страницы (форму открывает
--- view/cbi/header.htm) — name="cbi.rts.network.<peer>" попадает в POST,
--- Delete-ветка m.parse ниже удаляет секцию (вариант «переиспользовать
--- существующую ветку» из plan.md; запасной call-маршрут delpeer не
--- понадобился). cbi_state='del-section' — как у штатной кнопки Delete
--- в view/cbi/tblsection.htm; confirm — перед удалением.
+-- view/cbi/header.htm) — name="cbi.rts.network.<peer>" попадает в POST
+-- только при нажатии кнопки, Delete-ветка m.parse ниже удаляет секцию
+-- (вариант «переиспользовать существующую ветку» из plan.md; запасной
+-- call-маршрут delpeer не понадобился). cbi_state='del-section' — как у
+-- штатной кнопки Delete в view/cbi/tblsection.htm; confirm — перед удалением.
+-- Задача 015, шаг 3А (дефект A3-1, кнопки действий строк): разметка
+-- приведена к эталону LuCI 25.12 — <button> с title внутри
+-- <td class="td cbi-section-table-cell nowrap cbi-section-actions"> (тот же
+-- паттерн, что у колонки действий в model/cbi/wireguard.lua, и тот же td,
+-- что штатно рисует view/cbi/tblsection.htm для кнопки Edit). Заменяет
+-- <input type="submit"> и двойную скрытую копию значения (rawhtml-рендер
+-- cbi/dvalue.htm). Семантика POST не меняется: скрытый cbi.submit=1
+-- (cbi/header.htm) + name кнопки + cbi_state='del-section' через onclick →
+-- существующая Delete-ветка m.parse (uci:delete + uci:save, без commit).
 local o_del = s_peers:option(DummyValue, "del", translate("Deletion"))
-o_del.rawhtml = true
-function o_del.cfgvalue(self, section)
+function o_del:render(section, scope)
 	local msg = attr_escape(translatef("Delete peer \"%s\"?", section))
-	return '<input type="submit" name="cbi.rts.network.' .. section .. '"' ..
-		' onclick="if(!confirm(\'' .. msg .. '\')) return false; this.form.cbi_state=\'del-section\'; return true"' ..
-		' value="' .. attr_escape(translate("Delete")) .. '"' ..
-		' class="btn cbi-button cbi-button-remove" />'
+	http.write('<td class="td cbi-section-table-cell nowrap cbi-section-actions"><div>' ..
+		'<button type="submit" name="cbi.rts.network.' .. section .. '"' ..
+		' title="' .. attr_escape(translate("Delete")) .. '"' ..
+		' onclick="if(!confirm(\'' .. msg .. '\')) return false;' ..
+		' this.form.cbi_state=\'del-section\'; return true"' ..
+		' class="btn cbi-button cbi-button-remove">' ..
+		attr_escape(translate("Delete")) .. '</button>' ..
+		'</div></td>')
 end
 
 -- ==================== Применение =================
@@ -431,7 +467,8 @@ end
 -- Задача 012, шаг 3: Add-ветка удалена — создание пира переехало на
 -- отдельную страницу edit/<iface>/newpeer (модель wireguard-peer-new,
 -- SimpleForm со своим create_handler); кнопка «Создать пира» на этой
--- странице — обычная ссылка, submit не формирует.
+-- странице (задача 015, шаг 3А — блок .cbi-section-create под таблицей) —
+-- переход по location.href, submit не формирует.
 
 local map_parse_orig = m.parse
 

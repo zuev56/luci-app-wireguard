@@ -52,13 +52,15 @@ data and do not conflict. The standard Status → WireGuard page (package
 
 ## Installation
 
-Copy the 11 files of this repository to the router, preserving the install
+Copy the 13 files of this repository to the router, preserving the install
 paths (the `controller/`, `model/cbi/` and `root/` directories are
 repository directories; the paths on the right are the router paths):
 
 ```sh
 # the directories for the page templates may not exist on the router
-ssh root@<router> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit'
+ssh root@<router> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit \
+                        /usr/lib/lua/luci/view/wireguard-peer-edit \
+                        /usr/lib/lua/luci/view/wireguard-peer-new'
 scp -O controller/wireguard.lua                 root@<router>:/usr/lib/lua/luci/controller/wireguard.lua
 scp -O model/cbi/wireguard.lua                  root@<router>:/usr/lib/lua/luci/model/cbi/wireguard.lua
 scp -O model/cbi/wireguard-new.lua              root@<router>:/usr/lib/lua/luci/model/cbi/wireguard-new.lua
@@ -70,6 +72,10 @@ scp -O root/usr/lib/lua/luci/view/wireguard-edit/map.htm
                                                 root@<router>:/usr/lib/lua/luci/view/wireguard-edit/map.htm
 scp -O root/usr/lib/lua/luci/view/wireguard-edit/confmodal.htm
                                                 root@<router>:/usr/lib/lua/luci/view/wireguard-edit/confmodal.htm
+scp -O root/usr/lib/lua/luci/view/wireguard-peer-edit/map.htm
+                                                root@<router>:/usr/lib/lua/luci/view/wireguard-peer-edit/map.htm
+scp -O root/usr/lib/lua/luci/view/wireguard-peer-new/form.htm
+                                                root@<router>:/usr/lib/lua/luci/view/wireguard-peer-new/form.htm
 scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
                                                 root@<router>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
 scp -O root/usr/lib/lua/luci/i18n/wireguard.ru.lmo
@@ -94,6 +100,8 @@ sed -i 's/\r$//' \
   /usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua \
   /usr/lib/lua/luci/view/wireguard-edit/map.htm \
   /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-edit/map.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-new/form.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
@@ -108,7 +116,7 @@ After logging in to LuCI again the submenu is guaranteed to be in place.
 
 ## Removal (rollback)
 
-Delete the same 11 files, reset the cache and restart rpcd:
+Delete the same 13 files, reset the cache and restart rpcd:
 
 ```sh
 rm -f \
@@ -121,9 +129,13 @@ rm -f \
   /usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua \
   /usr/lib/lua/luci/view/wireguard-edit/map.htm \
   /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-edit/map.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-new/form.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json \
   /usr/lib/lua/luci/i18n/wireguard.ru.lmo
 rmdir /usr/lib/lua/luci/view/wireguard-edit 2>/dev/null
+rmdir /usr/lib/lua/luci/view/wireguard-peer-edit 2>/dev/null
+rmdir /usr/lib/lua/luci/view/wireguard-peer-new 2>/dev/null
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
 ```
@@ -171,12 +183,17 @@ and screenshot directory are configurable via `LUCI_BASE`, `LUCI_IFACE`,
 
 ## Screenshots
 
-The shots are cropped to the interface; shots ru/en-01…03 show a temporary
-test interface with test data (no real keys or addresses are used). Shot
+The shots are cropped to the interface; the look is post-task 015 (LuCI
+25.12 reference). Shot ru/en-01 — the VPN menu with the «WireGuard»
+submenu; ru/en-02 — the interface list (the «Create interface» button
+below the table, the Edit/Delete actions column); ru/en-03 — the create
+interface form (the «Create interface» and «Back to overview» buttons);
 ru/en-04 — the peer table on the interface page (task 012): columns name /
 description / tunnel address / client routes / state + Edit, Download .conf,
-Delete buttons; the shot shows the real wg0 interface (peer names and tunnel
-addresses are configuration values, not secrets; keys are not in the shot).
+Delete buttons, plus the reference page-actions block. The shots show the
+real wg0 interface (peer names and tunnel addresses are configuration
+values, not secrets; keys are not in the shots — the key fields are wiped
+before capturing).
 
 | Русский | English |
 |---|---|

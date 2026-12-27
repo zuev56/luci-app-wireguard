@@ -51,13 +51,15 @@
 
 ## Установка
 
-Скопируйте 11 файлов репозитория на роутер, соблюдая пути установки
+Скопируйте 13 файлов репозитория на роутер, соблюдая пути установки
 (каталоги `controller/`, `model/cbi/` и `root/` — каталоги репозитория;
 пути справа — пути на роутере):
 
 ```sh
 # каталоги для шаблонов страниц на роутере могут отсутствовать
-ssh root@<роутер> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit'
+ssh root@<роутер> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit \
+                        /usr/lib/lua/luci/view/wireguard-peer-edit \
+                        /usr/lib/lua/luci/view/wireguard-peer-new'
 scp -O controller/wireguard.lua                 root@<роутер>:/usr/lib/lua/luci/controller/wireguard.lua
 scp -O model/cbi/wireguard.lua                  root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard.lua
 scp -O model/cbi/wireguard-new.lua              root@<роутер>:/usr/lib/lua/luci/model/cbi/wireguard-new.lua
@@ -69,6 +71,10 @@ scp -O root/usr/lib/lua/luci/view/wireguard-edit/map.htm
                                                 root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/map.htm
 scp -O root/usr/lib/lua/luci/view/wireguard-edit/confmodal.htm
                                                 root@<роутер>:/usr/lib/lua/luci/view/wireguard-edit/confmodal.htm
+scp -O root/usr/lib/lua/luci/view/wireguard-peer-edit/map.htm
+                                                root@<роутер>:/usr/lib/lua/luci/view/wireguard-peer-edit/map.htm
+scp -O root/usr/lib/lua/luci/view/wireguard-peer-new/form.htm
+                                                root@<роутер>:/usr/lib/lua/luci/view/wireguard-peer-new/form.htm
 scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
                                                 root@<роутер>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
 scp -O root/usr/lib/lua/luci/i18n/wireguard.ru.lmo
@@ -93,6 +99,8 @@ sed -i 's/\r$//' \
   /usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua \
   /usr/lib/lua/luci/view/wireguard-edit/map.htm \
   /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-edit/map.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-new/form.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
@@ -107,7 +115,7 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Удаление (откат)
 
-Удалите те же 11 файлов, сбросьте кэш и перезапустите rpcd:
+Удалите те же 13 файлов, сбросьте кэш и перезапустите rpcd:
 
 ```sh
 rm -f \
@@ -120,9 +128,13 @@ rm -f \
   /usr/lib/lua/luci/model/cbi/wireguard-peer-new.lua \
   /usr/lib/lua/luci/view/wireguard-edit/map.htm \
   /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-edit/map.htm \
+  /usr/lib/lua/luci/view/wireguard-peer-new/form.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json \
   /usr/lib/lua/luci/i18n/wireguard.ru.lmo
 rmdir /usr/lib/lua/luci/view/wireguard-edit 2>/dev/null
+rmdir /usr/lib/lua/luci/view/wireguard-peer-edit 2>/dev/null
+rmdir /usr/lib/lua/luci/view/wireguard-peer-new 2>/dev/null
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
 ```
@@ -171,13 +183,16 @@ rm -f /tmp/luci-indexcache.*.json
 
 ## Скриншоты
 
-Кадры обрезаны до интерфейса; в кадрах ru/en-01…03 показан временный
-тестовый интерфейс с тестовыми данными (реальные ключи и адреса не
-используются). Кадр ru/en-04 — табличный список пиров на странице
-интерфейса (задача 012): колонки имя / описание / адрес в туннеле /
-маршруты клиента / состояние + кнопки Edit, Download .conf, Delete;
-в кадре реальный интерфейс wg0 (имена пиров и адреса туннеля — значения
-конфигурации, не секреты; ключи в кадр не попадают).
+Кадры обрезаны до интерфейса; вид — после задачи 015 (эталон LuCI 25.12).
+Кадр ru/en-01 — меню VPN с подменю «WireGuard»; ru/en-02 — список
+интерфейсов (кнопка «Создать интерфейс» под таблицей, колонка действий
+«Изменить»/«Удалить»); ru/en-03 — форма создания интерфейса (кнопки
+«Создать интерфейс» и «Назад к обзору»); ru/en-04 — табличный список пиров
+на странице интерфейса (задача 012): колонки имя / описание / адрес в
+туннеле / маршруты клиента / состояние + кнопки Edit, Download .conf,
+Delete, эталонный блок действий страницы. В кадрах реальный интерфейс wg0
+(имена пиров и адреса туннеля — значения конфигурации, не секреты; ключи в
+кадры не попадают — поля ключей затираются перед съёмкой).
 
 | Русский | English |
 |---|---|

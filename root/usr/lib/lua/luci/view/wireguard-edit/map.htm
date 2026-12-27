@@ -17,6 +17,11 @@
  * правило white-space:normal для описания внутри .cbi-value.nowrap
  * перебивает наследование (наследие всегда проигрывает прямому правилу). */
 #cbi-network .cbi-value.nowrap .cbi-value-description{white-space:normal}
+/* Задача 016, шаг 2 (дефект 1): штатный cbi/full_valuefooter.htm вставляет
+ * <br /> перед .cbi-value-description (старый Lua-CBI), давая +18 px сверх
+ * эталонных 3 px (эталон LuCI 25.12 рендерится новым JS-вью form.js без br).
+ * Скрываем br — он появляется только непосредственно перед подсказкой. */
+#cbi-network .cbi-value-field > br{display:none}
 </style>
 <%+cbi/map%>
 <%

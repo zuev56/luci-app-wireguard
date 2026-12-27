@@ -110,8 +110,11 @@ m.template = "wireguard-edit/map"
 
 -- Задача 015, шаг 3А (дефект A3-3): инлайн-блок <style> с переопределениями
 -- отступов подсказок (наследие задач 010–012) удалён — страница использует
--- эталонные значения cascade.css: .cbi-value-description{margin:.25em 0 0 1.25em}
--- и штатный <br /> из cbi/full_valuefooter.htm. Мобильный nowrap-фикс
+-- эталонные значения cascade.css: .cbi-value-description{margin:.25em 0 0 1.25em}.
+-- <br /> из штатного cbi/full_valuefooter.htm (даёт +18 px перед
+-- description; в эталоне LuCI 25.12 его нет) скрыт CSS-правилом
+-- .cbi-value-field > br{display:none} в шаблоне wireguard-edit/map.htm
+-- (задача 016, шаг 2). Мобильный nowrap-фикс
 -- (дефект A3-2) — точечный CSS в шаблоне map.htm (класс nowrap проставляется
 -- штатным cbi/full_valueheader.htm для password-полей, снять его нельзя —
 -- только перенаправить white-space для описания).
@@ -353,7 +356,10 @@ end
 -- форм ввода (поля пира — на отдельной странице edit/<iface>/<peer>),
 -- .conf всегда соответствует сохранённой конфигурации — кнопка активна
 -- всегда (решение зафиксировано в report.3.md).
-local o_conf = s_peers:option(DummyValue, "conf", translate("Download .conf"))
+-- Задача 016, шаг 2 (дефект 3): title обнулён — колонка действий рендерит
+-- пустой <th></th>, как в эталонных таблицах LuCI 25.12 и как в
+-- wireguard.lua:74; надпись есть на самой кнопке (ниже).
+local o_conf = s_peers:option(DummyValue, "conf", "")
 o_conf.rawhtml = true
 function o_conf.cfgvalue(self, section)
 	return '<button type="button" class="btn cbi-button wg-conf-btn"' ..
@@ -383,7 +389,9 @@ end
 -- cbi/dvalue.htm). Семантика POST не меняется: скрытый cbi.submit=1
 -- (cbi/header.htm) + name кнопки + cbi_state='del-section' через onclick →
 -- существующая Delete-ветка m.parse (uci:delete + uci:save, без commit).
-local o_del = s_peers:option(DummyValue, "del", translate("Deletion"))
+-- Задача 016, шаг 2 (дефект 4): title обнулён — пустой <th></th>, как в
+-- эталоне; надпись «Удалить» есть на самой кнопке (render ниже).
+local o_del = s_peers:option(DummyValue, "del", "")
 function o_del:render(section, scope)
 	local msg = attr_escape(translatef("Delete peer \"%s\"?", section))
 	http.write('<td class="td cbi-section-table-cell nowrap cbi-section-actions"><div>' ..

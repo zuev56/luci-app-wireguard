@@ -16,6 +16,10 @@
  * для описания внутри .cbi-value.nowrap перебивает наследование (наследие
  * всегда проигрывает прямому правилу). Тот же фикс, что A3-2 на шаге 3. */
 #cbi-network .cbi-value.nowrap .cbi-value-description{white-space:normal}
+/* Задача 016, шаг 2 (дефект 1): скрыть <br /> из cbi/full_valuefooter.htm
+ * перед .cbi-value-description (+18 px к эталонным 3 px). Тот же фикс, что
+ * в wireguard-edit/map.htm. */
+#cbi-network .cbi-value-field > br{display:none}
 </style>
 <%+cbi/map%>
 <%

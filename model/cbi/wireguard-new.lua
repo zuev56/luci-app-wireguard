@@ -14,6 +14,12 @@ local f = SimpleForm("wireguard-new",
 
 f.reset = false
 
+-- Задача 016, шаг 2 (дефект 1 аудита): view-обёртка cbi/simpleform с CSS,
+-- скрывающим <br /> из штатного cbi/full_valuefooter.htm перед
+-- .cbi-value-description (+18 px к эталонным 3 px; эталон LuCI 25.12 без br).
+-- Только отображение — логика SimpleForm/handle() не затрагивается.
+f.template = "wireguard-new/form"
+
 -- Задача 015, шаг 2 (дефекты A2-1/A2-2): на странице СОЗДАНИЯ сущности
 -- подпись единственной кнопки — «Создать интерфейс» вместо дефолтного
 -- «Submit» («Применить»); строка уже есть в каталоге приложения, новых

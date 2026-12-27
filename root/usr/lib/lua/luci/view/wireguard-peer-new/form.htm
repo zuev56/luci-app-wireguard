@@ -17,5 +17,9 @@
  * всегда проигрывает прямому правилу). Тот же фикс, что A3-2/A4-3.
  * Селектор — id карты SimpleForm: cbi-<config> = cbi-wireguard-peer-new. */
 #cbi-wireguard-peer-new .cbi-value.nowrap .cbi-value-description{white-space:normal}
+/* Задача 016, шаг 2 (дефект 1): скрыть <br /> из cbi/full_valuefooter.htm
+ * перед .cbi-value-description (+18 px к эталонным 3 px). Селектор — id
+ * карты SimpleForm: cbi-wireguard-peer-new. */
+#cbi-wireguard-peer-new .cbi-value-field > br{display:none}
 </style>
 <%+cbi/simpleform%>

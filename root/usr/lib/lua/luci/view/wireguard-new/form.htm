@@ -1,0 +1,17 @@
+<%
+-- Шаблон страницы создания интерфейса WireGuard (задача 016, шаг 2 — дефект 1
+-- аудита: +18 px перед подсказкой на всех страницах приложения). Обёртка
+-- штатного cbi/simpleform: только CSS-фикс (страница SimpleForm рендерит
+-- форму сама, обёртка cbi/header+footer к ней не применяется — стили ставим
+-- здесь, как в wireguard-peer-new/form.htm). Подключается через f.template
+-- в model/cbi/wireguard-new.lua. Scope пробрасывается инклудом без изменений.
+%>
+<style>
+/* Задача 016, шаг 2 (дефект 1): штатный cbi/full_valuefooter.htm вставляет
+ * <br /> перед .cbi-value-description (старый Lua-CBI), давая +18 px сверх
+ * эталонных 3 px (эталон LuCI 25.12 рендерится новым JS-вью form.js без br).
+ * Скрываем br — он появляется только непосредственно перед подсказкой.
+ * Селектор — id карты SimpleForm: cbi-<config> = cbi-wireguard-new. */
+#cbi-wireguard-new .cbi-value-field > br{display:none}
+</style>
+<%+cbi/simpleform%>

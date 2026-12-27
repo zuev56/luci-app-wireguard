@@ -14,6 +14,27 @@ local f = SimpleForm("wireguard-new",
 
 f.reset = false
 
+-- Задача 015, шаг 2 (дефекты A2-1/A2-2): на странице СОЗДАНИЯ сущности
+-- подпись единственной кнопки — «Создать интерфейс» вместо дефолтного
+-- «Submit» («Применить»); строка уже есть в каталоге приложения, новых
+-- UI-строк не добавляем. Возврат к списку интерфейсов — штатная кнопка
+-- «Назад к обзору» из cbi/simpleform.htm (msgid базового LuCI, перевод есть
+-- в base.ru.lmo).
+f.submit   = translate("Create interface")
+f.redirect = dispatcher.build_url("admin", "vpn", "wireguard")
+
+-- Страница вызывается form()-диспетчем (invoke_form_action), который зовёт
+-- render() БЕЗ scope — переменная `redirect` в cbi/simpleform.htm (включающая
+-- кнопку «Назад к обзору») из f.redirect не подхватывается. Прокидываем её
+-- через scope обёртки render. Только отображение: переменная используется
+-- шаблоном лишь для рендера кнопки и не влияет на обработку формы/handle().
+local orig_render = f.render
+f.render = function(self, scope)
+	scope = scope or {}
+	scope.redirect = self.redirect
+	return orig_render(self, scope)
+end
+
 local s = f:section(SimpleSection)
 
 local o_sid = s:option(Value, "sid", translate("Interface name"),

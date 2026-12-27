@@ -161,11 +161,25 @@ function wg_getconf()
 		return
 	end
 
+	local translate = require("luci.i18n").translate
+
 	local privkey = uci:get("network", peer, "private_key")
 	local address = uci:get("network", peer, "allowed_ips")
 	local pubkey  = uci:get("network", sid, "public_key")
+
+	-- Старый пир (создан до появления потока сохранения пары ключей):
+	-- приватный ключ существует только на устройстве клиента, на роутере
+	-- хранится лишь public_key. Возвращаем 409 с внятным объяснением вместо
+	-- generic-ошибки 500 (задача 017); JS модалки показывают текст ответа.
+	if not privkey and pubkey and address then
+		http.status(409, "Private key is not stored on the router")
+		http.write(translate("The private key for this peer is not stored on the router: the keys were generated on the client device. To download a .conf file, save the key pair on the peer's edit page."))
+		return
+	end
+
 	if not privkey or not address or not pubkey then
 		http.status(500, "Peer or interface keys are not configured")
+		http.write(translate("Peer or interface keys are not configured"))
 		return
 	end
 
@@ -183,10 +197,14 @@ function wg_getconf()
 	end
 	if not wan_ip then
 		http.status(500, "Unable to determine WAN address")
+		http.write(translate("Unable to determine WAN address"))
 		return
 	end
 
-	local port = uci:get("network", sid, "port") or "51820"
+	-- Порт сервера: штатная опция протокола wireguard — listen_port;
+	-- «port» оставлено фолбэком на старые конфиги (задача 017).
+	local port = uci:get("network", sid, "listen_port")
+	          or uci:get("network", sid, "port") or "51820"
 
 	-- AllowedIPs клиента: опция client_allowed_ips пира (список или строка);
 	-- пусто → 0.0.0.0/0 (тот же дефолт, что в форме)

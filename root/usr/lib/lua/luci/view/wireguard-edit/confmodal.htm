@@ -169,14 +169,25 @@
 
 		fetch(url, { credentials: 'same-origin' }).then(function(resp) {
 			if (!resp.ok)
-				throw new Error('HTTP ' + resp.status);
+				/* Показываем текст сообщения сервера (например, 409 об
+				 * отсутствующем приватном ключе, задача 017) вместо
+				 * generic-надписи data-error; фолбэк — на статус */
+				return resp.text().then(function(body) {
+					throw new Error(body && body.trim()
+						? body.trim() : ('HTTP ' + resp.status));
+				});
 			return Promise.all([resp.text(), resp.headers.get('Content-Disposition')]);
 		}).then(function(res) {
 			btn.disabled = false;
 			showConfModal(btn, peer, res[0], res[1]);
-		}).catch(function() {
+		}).catch(function(err) {
 			btn.disabled = false;
-			window.alert(btn.getAttribute('data-error'));
+			var msg = (err && err.message) || '';
+			/* Служебный статус («HTTP 500») пользователю не показываем —
+			 * фолбэк на data-error */
+			if (!msg || /^HTTP \d+$/.test(msg))
+				msg = btn.getAttribute('data-error');
+			window.alert(msg);
 		});
 	}
 

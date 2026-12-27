@@ -338,3 +338,12 @@ msgstr "Ключи пира и разрешённые IP-адреса."
 
 msgid "Private key is required when the public key is specified"
 msgstr "Приватный ключ обязателен, если указан публичный ключ"
+
+msgid "The private key for this peer is not stored on the router: the keys were generated on the client device. To download a .conf file, save the key pair on the peer's edit page."
+msgstr "Приватный ключ этого пира не сохранён на роутере: ключи были созданы на устройстве клиента. Чтобы скачивать .conf, сохраните ключевую пару на странице изменения пира."
+
+msgid "Peer or interface keys are not configured"
+msgstr "Ключи пира или интерфейса не настроены"
+
+msgid "Unable to determine WAN address"
+msgstr "Не удалось определить WAN-адрес"

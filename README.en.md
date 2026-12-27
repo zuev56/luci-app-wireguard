@@ -52,7 +52,7 @@ data and do not conflict. The standard Status → WireGuard page (package
 
 ## Installation
 
-Copy the 13 files of this repository to the router, preserving the install
+Copy the 14 files of this repository to the router, preserving the install
 paths (the `controller/`, `model/cbi/` and `root/` directories are
 repository directories; the paths on the right are the router paths):
 
@@ -60,7 +60,8 @@ repository directories; the paths on the right are the router paths):
 # the directories for the page templates may not exist on the router
 ssh root@<router> 'mkdir -p /usr/lib/lua/luci/view/wireguard-edit \
                         /usr/lib/lua/luci/view/wireguard-peer-edit \
-                        /usr/lib/lua/luci/view/wireguard-peer-new'
+                        /usr/lib/lua/luci/view/wireguard-peer-new \
+                        /usr/lib/lua/luci/view/wireguard-new'
 scp -O controller/wireguard.lua                 root@<router>:/usr/lib/lua/luci/controller/wireguard.lua
 scp -O model/cbi/wireguard.lua                  root@<router>:/usr/lib/lua/luci/model/cbi/wireguard.lua
 scp -O model/cbi/wireguard-new.lua              root@<router>:/usr/lib/lua/luci/model/cbi/wireguard-new.lua
@@ -76,6 +77,8 @@ scp -O root/usr/lib/lua/luci/view/wireguard-peer-edit/map.htm
                                                 root@<router>:/usr/lib/lua/luci/view/wireguard-peer-edit/map.htm
 scp -O root/usr/lib/lua/luci/view/wireguard-peer-new/form.htm
                                                 root@<router>:/usr/lib/lua/luci/view/wireguard-peer-new/form.htm
+scp -O root/usr/lib/lua/luci/view/wireguard-new/form.htm
+                                                root@<router>:/usr/lib/lua/luci/view/wireguard-new/form.htm
 scp -O root/usr/share/rpcd/acl.d/luci-custom-wireguard.json
                                                 root@<router>:/usr/share/rpcd/acl.d/luci-custom-wireguard.json
 scp -O root/usr/lib/lua/luci/i18n/wireguard.ru.lmo
@@ -102,6 +105,7 @@ sed -i 's/\r$//' \
   /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
   /usr/lib/lua/luci/view/wireguard-peer-edit/map.htm \
   /usr/lib/lua/luci/view/wireguard-peer-new/form.htm \
+  /usr/lib/lua/luci/view/wireguard-new/form.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
@@ -116,7 +120,7 @@ After logging in to LuCI again the submenu is guaranteed to be in place.
 
 ## Removal (rollback)
 
-Delete the same 13 files, reset the cache and restart rpcd:
+Delete the same 14 files, reset the cache and restart rpcd:
 
 ```sh
 rm -f \
@@ -131,11 +135,13 @@ rm -f \
   /usr/lib/lua/luci/view/wireguard-edit/confmodal.htm \
   /usr/lib/lua/luci/view/wireguard-peer-edit/map.htm \
   /usr/lib/lua/luci/view/wireguard-peer-new/form.htm \
+  /usr/lib/lua/luci/view/wireguard-new/form.htm \
   /usr/share/rpcd/acl.d/luci-custom-wireguard.json \
   /usr/lib/lua/luci/i18n/wireguard.ru.lmo
 rmdir /usr/lib/lua/luci/view/wireguard-edit 2>/dev/null
 rmdir /usr/lib/lua/luci/view/wireguard-peer-edit 2>/dev/null
 rmdir /usr/lib/lua/luci/view/wireguard-peer-new 2>/dev/null
+rmdir /usr/lib/lua/luci/view/wireguard-new 2>/dev/null
 rm -f /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
 ```

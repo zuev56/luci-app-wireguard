@@ -69,18 +69,41 @@ return function(sid)
 	local peer_type = "wireguard_" .. sid
 
 	-- ==================== Форма создания =================
-	-- SimpleForm (как wireguard-new.lua): заголовок — имя создаваемого пира и
-	-- интерфейс-родитель; Back-ссылка на edit/<iface> в description; f.reset
-	-- выключен (кнопка Reset не нужна); Delete на странице нет по построению
-	-- SimpleForm. Поля: имя пира + те же поля пира, что на странице правки
-	-- (хелпер define_peer_options — 11 полей дословно как в инлайн-секции).
+	-- SimpleForm (как wireguard-new.lua): Back-ссылка на edit/<iface> в
+	-- description; f.reset выключен (кнопка Reset не нужна); Delete на
+	-- странице нет по построению SimpleForm. Поля: имя пира + те же поля
+	-- пира, что на странице правки (хелпер define_peer_options — 11 полей
+	-- дословно как в инлайн-секции).
+	-- Заголовок (задача 015, шаг 4, дефект A5-1): «Новый пир — <iface>» —
+	-- короткий (образец: простой h2 эталона LuCI 25.12); из прежнего
+	-- «Новый пир — Интерфейс WireGuard: <iface>» убран дублирующий контекст;
+	-- имя интерфейса-родителя сохранено (создаваемый пир ещё без имени).
 	local f = cbi.SimpleForm("wireguard-peer-new",
-		translate("New peer") .. " — " .. translate("WireGuard interface") .. ": " .. sid,
+		translate("New peer") .. " — " .. sid,
 		translate("Peer settings of the WireGuard interface. ") ..
 		'<a href="' .. dispatcher.build_url("admin", "vpn", "wireguard", "edit", sid) .. '">' ..
 		translate("Back to the interface") .. '</a>')
 
 	f.reset = false
+
+	-- Задача 015, шаг 4 (дефект A5-2): подпись единственной кнопки —
+	-- «Создать пира» (msgid «Create peer» уже в каталоге приложения, новых
+	-- UI-строк не добавляем) вместо дефолтного «Применить» (Submit) —
+	-- аналогично шагу 2 (wireguard-new.lua: «Создать интерфейс»). Возврат к
+	-- списку пиров интерфейса — штатная кнопка «Назад к обзору» из
+	-- cbi/simpleform.htm (msgid базового LuCI). Страница диспетчеризуется
+	-- через cbi() (делегирование из wireguard-edit.lua): диспетчер читает
+	-- res.redirect и прокидывает его в scope рендера, поэтому обёртка над
+	-- render (как в wireguard-new.lua, где form()-диспетч без scope) здесь
+	-- не нужна. Только отображение: обработка формы/handle() не меняется.
+	f.submit   = translate("Create peer")
+	f.redirect = dispatcher.build_url("admin", "vpn", "wireguard", "edit", sid)
+
+	-- Задача 015, шаг 4 (дефект A5-3): мобильный layout — обёртка-шаблон с
+	-- CSS-фиксом nowrap для password-полей хелпера (та же механика, что
+	-- A3-2/A4-3). Присваивается ПОСЛЕ раннего возврата «Interface not
+	-- found»: страница ошибки остаётся на штатном cbi/simpleform.
+	f.template = "wireguard-peer-new/form"
 
 	local s = f:section(cbi.SimpleSection)
 

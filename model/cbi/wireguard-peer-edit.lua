@@ -68,14 +68,25 @@ return function(sid, peer)
 	end
 
 	-- ==================== Заголовок =================
-	-- Образец — как title в wireguard-edit.lua: база + описание интерфейса,
-	-- если задано. Здесь база — имя пира + имя интерфейса-родителя.
-	local title = peer .. " — " .. translate("WireGuard interface") .. ": " .. sid
-	local if_desc = uci:get("network", sid, "description")
-	if if_desc and if_desc ~= "" then
-		title = title .. " — " .. if_desc
-	end
-	m.title = title
+	-- Задача 015, шаг 4 (дефект A4-1): короткий заголовок — только имя пира
+	-- (образец: простой h2 эталона LuCI 25.12, как «DHCP» на dhcp-странице).
+	-- Прежний заголовок «<пир> — Интерфейс WireGuard: <iface> — <описание>»
+	-- дублировал контекст и имя интерфейса-родителя; контекст даёт описание
+	-- карты (строка ниже с Back-ссылкой на интерфейс).
+	m.title = peer
+
+	-- Задача 015, шаг 4 (дефекты A4-2/A4-3): подавить штатные page-actions
+	-- футера (устаревшие <input>-кнопки, view/cbi/footer.htm) и эмулировать
+	-- эталонный блок .cbi-page-actions + CSS-фикс мобильного nowrap в шаблоне
+	-- wireguard-peer-edit/map.htm — по образцу шага 3 (wireguard-edit.lua;
+	-- dispatcher.lua: pageaction == false отключает кнопки футера).
+	-- Семантика не меняется: дропдаун → cbi_submit(this,'cbi.apply') → штатная
+	-- ветка commit+apply ядра (cbi.lua); Save → submit формы без cbi.apply;
+	-- Reset → location.href на текущую страницу (REQUEST_URI).
+	-- Присваиваются ПОСЛЕ раннего возврата «Peer not found»: страница ошибки
+	-- остаётся на штатном шаблоне cbi/map (pageaction=false уже там).
+	m.pageaction = false
+	m.template   = "wireguard-peer-edit/map"
 
 	-- Ссылка Back на страницу интерфейса edit/<iface> (в description карты).
 	m.description = translate("Peer settings of the WireGuard interface. ") ..

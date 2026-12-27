@@ -1,0 +1,21 @@
+<%
+-- Шаблон страницы создания пира WireGuard edit/<iface>/newpeer
+-- (задача 015, шаг 4 — дефект A5-3). Обёртка штатного cbi/simpleform:
+-- только CSS-фикс мобильного layout (страница SimpleForm рендерит форму
+-- сама, обёртка cbi/header+footer к ней не применяется — стили ставим
+-- здесь). Подключается через f.template в model/cbi/wireguard-peer-new.lua.
+-- Scope (self, redirect, ...) пробрасывается инклудом без изменений.
+%>
+<style>
+/* Задача 015, шаг 4 (дефект A5-3): мобильный layout — у password-полей
+ * (private_key/preshared_key, хелпер wireguard-peer.lua) штатный
+ * cbi/full_valueheader.htm проставляет класс nowrap
+ * (.nowrap:not(span){white-space:nowrap} в cascade.css), и длинное описание
+ * наследует nowrap, растягивая строку (~405px при viewport 390px). Класс
+ * снять нельзя (ставит штатный шаблон) — прямое правило white-space:normal
+ * для описания внутри .cbi-value.nowrap перебивает наследование (наследие
+ * всегда проигрывает прямому правилу). Тот же фикс, что A3-2/A4-3.
+ * Селектор — id карты SimpleForm: cbi-<config> = cbi-wireguard-peer-new. */
+#cbi-wireguard-peer-new .cbi-value.nowrap .cbi-value-description{white-space:normal}
+</style>
+<%+cbi/simpleform%>

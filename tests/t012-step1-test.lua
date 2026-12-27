@@ -314,7 +314,12 @@ local m = load_model()
 assert(m, "модель не вернула карту")
 
 check("страница пира: сообщение отсутствует (страница отрендерена)", m.message == nil, tostring(m.message))
-check("страница пира: pageaction не выключен", m.pageaction ~= false, tostring(m.pageaction))
+-- Задача 015, шаг 4 (дефект A4-2): pageaction теперь выключен намеренно —
+-- штатные <input>-кнопки футера подавлены, эталонный блок .cbi-page-actions
+-- (дропдаун .important + <button> Save/Reset) эмулируется в шаблоне
+-- wireguard-peer-edit/map.htm (как на шаге 3 для страницы интерфейса).
+check("страница пира: pageaction выключен (эмуляция page-actions в шаблоне, задача 015 шаг 4)",
+	m.pageaction == false, tostring(m.pageaction))
 check("страница пира: заголовок содержит имя пира",
 	type(m.title) == "string" and m.title:find(victim, 1, true) ~= nil,
 	string.format("title тип %s", type(m.title)))

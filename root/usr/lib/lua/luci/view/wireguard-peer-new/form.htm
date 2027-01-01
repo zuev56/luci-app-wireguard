@@ -23,3 +23,50 @@
 #cbi-wireguard-peer-new .cbi-value-field > br{display:none}
 </style>
 <%+cbi/simpleform%>
+<script>
+/* Задача 023: подавление автозаполнения браузера в форме создания пира.
+ * Менеджер паролей (десктоп и мобильный) подставлял сохранённые логин/
+ * пароль LuCI в поля private_key/preshared_key (password-виджеты) и в
+ * текстовые поля. Виджет Textfield JS-CBI LuCI 25.12 (form.js/ui.js) не
+ * поддерживает произвольные атрибуты — фиксированный набор опций {id,
+ * password, optional, datatype, placeholder, validate, disabled}, а
+ * autocomplete во всём LuCI нигде не выставляется — поэтому атрибуты
+ * навешиваем скриптом после инициализации виджетов:
+ *   * password-полям (type=password ИЛИ класс cbi-input-password —
+ *     UITextfield рендерит type=text с этим классом и переключает
+ *     type=password через requestAnimationFrame) — autocomplete=
+ *     "new-password" (надёжный сигнал «не автозаполнять сохранённым
+ *     паролем», в отличие от "off", который Chrome на password-полях
+ *     игнорирует);
+ *   * остальным полям и самому <form> — autocomplete="off".
+ * Виджеты создаются асинхронно (form.js после cbi_init()), поэтому
+ * применение — первичный проход + MutationObserver; apply идемпотентен.
+ * Стиль — ванильный DOM/IIFE (как confmodal.htm). */
+(function() {
+	'use strict';
+
+	function applyAutofill(root) {
+		var els = root.querySelectorAll('input, select, textarea');
+		for (var i = 0; i < els.length; i++) {
+			var el = els[i];
+			if (el.type === 'hidden')
+				continue;
+			var want = (el.type === 'password' || el.classList.contains('cbi-input-password'))
+				? 'new-password' : 'off';
+			if (el.getAttribute('autocomplete') !== want)
+				el.setAttribute('autocomplete', want);
+		}
+		if (root.form)
+			root.form.setAttribute('autocomplete', 'off');
+	}
+
+	var map = document.getElementById('cbi-wireguard-peer-new');
+	if (!map)
+		return;
+
+	applyAutofill(map);
+
+	var obs = new MutationObserver(function() { applyAutofill(map); });
+	obs.observe(map, { childList: true, subtree: true });
+})();
+</script>

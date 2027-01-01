@@ -31,7 +31,11 @@ Page features:
   page** (peer name field + all peer parameters; after creation — redirect
   to the interface page). The name `newpeer` in this URL segment is
   **reserved**: a peer named `newpeer` cannot be created (rejected by the
-  name validator, otherwise the route would conflict);
+  name validator, otherwise the route would conflict). When the page is
+  opened, a key pair is generated automatically (ubus
+  `luci.wireguard generateKeyPair`) and filled into the `public_key`/
+  `private_key` fields; browser autofill in the form is suppressed
+  (`autocomplete`);
 - `/admin/vpn/wireguard/edit/<iface>/<peer>` — **separate peer edit page**
   (all peer parameters, Save / Save & Apply);
 - the `del/<sid>`, `genkey/<sid>`, `getconf/<peer>` routes are service

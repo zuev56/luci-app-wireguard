@@ -4,6 +4,10 @@
 --     requestargs = { <iface>, "newpeer" }): SimpleForm, заголовок, Back-
 --     ссылка, 12 полей (peer_name + 11 полей хелпера), public_key.rmempty
 --     переопределён в true, reset выключен, commit_handler отсутствует;
+--     задача 023: при рендере (GET) public_key.default/private_key.default
+--     = сгенерированная пара (фейковые ключи заглушки ubus, generateKeyPair
+--     вызван ровно один раз); на POST-сабмитах построение формы ключи НЕ
+--     генерирует (поэтому «ноль ubus-вызовов при отклонениях» ниже в силе);
 --   * прямой вызов модели (require("luci.model.cbi.wireguard-peer-new")(sid))
 --     и fallback-чтение requestargs при пустом sid;
 --   * отклонения handle(): имя «newpeer» (зарезервировано), недопустимое
@@ -353,6 +357,17 @@ check("R1: peer_name — label «Новый пир», datatype НЕ задан (
 		tostring(o_name and o_name.title), tostring(o_name and o_name.datatype)))
 check("R1: public_key rmempty ПЕРЕОПРЕДЕЛЁН в true (ключи необязательны при создании)",
 	o_pkey and o_pkey.rmempty == true, tostring(o_pkey and o_pkey.rmempty))
+
+-- Задача 023: при рендере (GET-построение формы) поля ключей получают
+-- сгенерированную пару в default-значениях. Значения — фейковые фикстуры
+-- заглушки ubus; НЕ печатаем, только сравнение + проверка формата.
+check("R1: public_key.default/private_key.default — сгенерированная пара (задача 023)",
+	o_pkey and o_pkey.default == FAKEPUB
+	and o_ppriv and o_ppriv.default == FAKEPRIV
+	and is_wgkey(o_pkey and o_pkey.default) and is_wgkey(o_ppriv and o_ppriv.default))
+check("R1: при рендере вызван ровно один ubus generateKeyPair (задача 023)",
+	#rec.ubus == 1 and rec.ubus[1] == "generateKeyPair",
+	table.concat(rec.ubus, ","))
 check("R1: public_key — валидатор хелпера — функция",
 	o_pkey and type(o_pkey.validate) == "function")
 check("R1: private_key — masked (password), datatype=base64",

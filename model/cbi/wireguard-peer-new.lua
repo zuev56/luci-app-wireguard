@@ -123,6 +123,30 @@ return function(sid)
 	-- момент вызова, поэтому переопределение достаточно.
 	o.public_key.rmempty = true
 
+	-- Задача 023: автосоздание пары ключей при РЕНДЕРЕ страницы (GET) —
+	-- поля public_key/private_key сразу заполнены сгенерированной парой.
+	-- Метод ubus luci.wireguard generateKeyPair (rpcd-mod-wireguard)
+	-- stateless: UCI/сервисы не трогает. Механика подстановки: cbi/value.htm
+	-- отдаёт виджету `self:cfgvalue(section) or self.default`, а SimpleForm.get
+	-- на GET возвращает nil (self.data пуст) — в поля попадает default. При
+	-- сабмите ключи уходят обратно через форму (ветка handle «заданы оба»);
+	-- AbstractValue.write → SimpleForm.set пишет только в self.data — UCI не
+	-- засоряется. Сбой ubus → поля остаются пустыми → прежний фолбэк: пара
+	-- генерируется в handle() при сабмите (код handle не меняется).
+	-- На POST-сабмитах генерацию при построении формы пропускаем (http.formvalue
+	-- «cbi.submit» есть в каждом CBI-сабмите): при повторном рендере после
+	-- FORM_INVALID поля показывают введённые значения (cfgvalue → formvalue),
+	-- новый default там не нужен, а тесты «ноль ubus-вызовов при отклонениях»
+	-- (t012-step2, H1–H9) остаются в силе.
+	if not http.formvalue("cbi.submit") then
+		local rv = util.ubus("luci.wireguard", "generateKeyPair", {})
+		if type(rv) == "table" and type(rv.keys) == "table"
+		   and rv.keys.pub and rv.keys.priv then
+			o.public_key.default = rv.keys.pub
+			o.private_key.default = rv.keys.priv
+		end
+	end
+
 	-- ==================== Обработка отправки =================
 	function f.handle(self, state, data)
 		if state ~= cbi.FORM_VALID then

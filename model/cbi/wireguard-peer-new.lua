@@ -177,7 +177,15 @@ return function(sid)
 		end
 
 		-- ===== Имя пира (те же проверки, что в Add-ветке) =====
+		-- Снимаем случайные пробелы по краям: на мобильных клавиатурах в
+		-- имени часто остаётся скрытый пробел (автокомплит/автозамена,
+		-- случайное нажатие), из-за чего корректное на вид имя (буквы,
+		-- цифры, подчёркивания) отвергалось с «Invalid peer name».
+		-- Проверка ^[a-zA-Z0-9_]+$ остаётся — защита от некорректных имён.
 		local name = data.peer_name
+		if name then
+			name = name:gsub("^%s+", ""):gsub("%s+$", "")
+		end
 		if not name or name == "" or not name:match("^[a-zA-Z0-9_]+$") then
 			self.errmessage = translate("Invalid peer name: only Latin letters, digits and underscore")
 			return true

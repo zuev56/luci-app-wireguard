@@ -23,6 +23,35 @@
 #cbi-wireguard-peer-new .cbi-value-field > br{display:none}
 </style>
 <%+cbi/simpleform%>
+<%
+-- Задача 024: page-actions формы. Модель ставит f.embedded = true (см.
+-- комментарий там): при embedded cbi/simpleform.htm НЕ рендерит
+-- собственный <form>/token/cbi.submit (их даёт внешний cbi/header — иначе
+-- вложенные формы и дубль token → 403 csrftoken на каждом сабмите) и НЕ
+-- рендерит page-actions; флаг pageaction=false оставляет их и cbi/footer.
+-- Кнопки рендерим сами — дословно тот же markup, что и не-embedded ветка
+-- cbi/simpleform.htm (display_back при redirect + display_submit с
+-- self.submit), поэтому UI страницы не меняется: «Назад к обзору» +
+-- «Создать пира». Блок стоит ПОСЛЕ карты, но ВНУТРИ внешней формы header
+-- (её закрывает </form> в cbi/footer). Scope (self, redirect) — тот же,
+-- что у cbi/simpleform.htm.
+	local display_back   = (redirect)
+	local display_submit = (self.submit ~= false)
+	if display_back or display_submit then
+%>
+	<div class="cbi-page-actions">
+<%		if display_back then %>
+		<input class="btn cbi-button cbi-button-link" type="button" value="<%:Back to Overview%>" onclick="location.href='<%=pcdata(redirect)%>'" /> <%
+		end
+		if display_submit then
+			local label = pcdata(self.submit or translate("Submit"))
+%>
+		<input class="btn cbi-button cbi-button-save" type="submit" value="<%=label%>" /> <%
+		end %>
+	</div>
+<%
+	end
+%>
 <script>
 /* Задача 023: подавление автозаполнения браузера в форме создания пира.
  * Менеджер паролей (десктоп и мобильный) подставлял сохранённые логин/
